@@ -16,6 +16,7 @@ build:
 	@cp $(RELEASE) $(CONTENTS)/MacOS/$(BINARY)
 	@cp Info.plist $(CONTENTS)/Info.plist
 	@cp assets/AppIcon.icns $(CONTENTS)/Resources/AppIcon.icns 2>/dev/null || true
+	@codesign --force --deep --sign - $(APP)
 	@echo "✓ Built $(APP)"
 
 ## check: Type-check the project (debug build, faster than release).
