@@ -37,10 +37,11 @@ This is a deliberate deviation from the flat `Sources/` layout in `SPEC.md`.
 nihil runs in one of two modes, detected at startup in `main.swift`:
 
 ```
-Post mode:     --message / --remove / --list flag present in CommandLine.arguments
-               → AppDelegate.handleCLIOptions() → exit
+CLI mode:      one or more arguments present
+               → parseMode() returns a NihilMode (.post / .remove / .list)
+               → AppDelegate.handleCLIOptions(mode:) → exit
 
-Callback mode: none of the above flags present
+Callback mode: no arguments (CommandLine.arguments.count == 1)
                → OS re-launched nihil because the user clicked a notification
                → NotificationDelegate.userNotificationCenter(_:didReceive:...) fires
                → CallbackExecutor.execute(userInfo:) dispatches stored action
@@ -50,9 +51,14 @@ Callback mode: none of the above flags present
 Detection logic (in `main.swift`):
 
 ```swift
-let postingFlags: Set<String> = ["--message", "--remove", "--list"]
-let isCallbackMode = !CommandLine.arguments.dropFirst().contains(where: postingFlags.contains)
+// parseMode() returns nil when called with no arguments.
+let mode: NihilMode? = parseMode()   // nil = callback re-launch
 ```
+
+`parseMode()` (in `NihilCore/CLI.swift`) inspects the first argument:
+- `"remove"` → parses `RemoveOptions` from the remaining args, returns `.remove(groupID)`
+- `"list"` → parses `ListOptions`, returns `.list(groupID)`
+- `"post"` or anything else → parses `PostOptions`, returns `.post(opts)` (post is the default)
 
 ---
 
@@ -61,20 +67,19 @@ let isCallbackMode = !CommandLine.arguments.dropFirst().contains(where: postingF
 ```
 1. User runs:  nihil --message "Hello" --group ci --execute "open ."
 
-2. main.swift detects post mode, parses CLIOptions.
+2. main.swift calls parseMode(), which returns .post(PostOptions).
 
 3. AppDelegate.applicationDidFinishLaunching:
    a. Sets NotificationDelegate as UNUserNotificationCenter.delegate (critical: must be early)
-   b. Spawns Task { await handleCLIOptions(options) }
+   b. Spawns Task { await handleCLIOptions(mode:) }
 
-4. handleCLIOptions:
-   a. Calls NotificationPoster.post(message:options:)
+4. handleCLIOptions switches on NihilMode.post(opts):
+   a. Calls NotificationPoster.post(message:options:) with PostOptions
    b. NotificationPoster:
       i.  Requests authorization (cached after first run)
       ii. Builds UNMutableNotificationContent:
-           - .title, .body, .subtitle, .sound from CLIOptions
+           - .title, .body, .subtitle, .sound from PostOptions
            - .userInfo with callback keys (nihil.execute, nihil.open, nihil.group)
-           - .attachments if --contentImage (future)
            - .interruptionLevel = .timeSensitive if --ignore-dnd
       iii. Registers UNNotificationCategory with action buttons (if --action)
       iv.  Posts UNNotificationRequest(identifier: groupID ?? UUID)
@@ -84,9 +89,9 @@ let isCallbackMode = !CommandLine.arguments.dropFirst().contains(where: postingF
 5. OS delivers the notification to Notification Center.
 
 6. User clicks the notification body (or a button).
-   OS re-launches nihil.app with no special arguments.
+   OS re-launches nihil.app with no arguments.
 
-7. main.swift detects callback mode (no posting flags).
+7. main.swift detects callback mode (parseMode() returns nil — no arguments).
 
 8. AppDelegate installs NotificationDelegate as delegate, then waits.
 
@@ -148,7 +153,7 @@ When an action button is clicked, `response.actionIdentifier` identifies which b
 was pressed. `NotificationDelegate` passes this to `CallbackExecutor`, which looks up
 the matching action from `userInfo["nihil.action.<actionIdentifier>"]`.
 
-Implementation: task #004.
+Implementation: task #005.
 
 ---
 

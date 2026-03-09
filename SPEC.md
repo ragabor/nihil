@@ -49,13 +49,14 @@ git log -1 --pretty=%s | nihil --title "Last commit"
 ### Managing notifications
 
 ```sh
-nihil --remove <group-id>     # Remove delivered notifications with this group ID
-nihil --remove ALL            # Remove all delivered notifications
-nihil --list <group-id>       # List delivered notifications (tab-separated)
-nihil --list ALL
+nihil remove <group-id>       # Remove delivered notifications with this group ID
+nihil remove ALL              # Remove all delivered notifications
+nihil list <group-id>         # List delivered notifications (tab-separated)
+nihil list ALL
 ```
 
-`--remove` and `--list` are mutually exclusive with `--message`.
+`remove` and `list` are subcommands — structurally separate from the posting flags.
+Combining them with `--message` or any other posting flag is a parse error.
 
 ### Action buttons
 
@@ -91,7 +92,15 @@ nihil --message "URGENT" --ignore-dnd
 Uses `UNNotificationContent.interruptionLevel = .timeSensitive` (macOS 12+).
 Requires the user to grant "Time Sensitive Notifications" in System Settings → Notifications → nihil.
 
-### Flags reference
+### Subcommands reference
+
+| Subcommand | Usage | Description |
+|---|---|---|
+| `post` (default) | `nihil [post] [flags...]` | Post a notification. `post` may be omitted. |
+| `remove` | `nihil remove <group-id\|ALL>` | Remove delivered notifications by group ID, or all. |
+| `list` | `nihil list <group-id\|ALL>` | List delivered notifications. Outputs tab-separated rows. |
+
+### Posting flags (apply to `post` subcommand only)
 
 | Flag | Type | Default | Description |
 |---|---|---|---|
@@ -100,8 +109,6 @@ Requires the user to grant "Time Sensitive Notifications" in System Settings →
 | `--subtitle` | string | — | Notification subtitle |
 | `--sound` | string | — | Sound name, or `default` for system default |
 | `--group` | string | — | Group/deduplication ID. Same ID replaces previous notification. |
-| `--remove` | string | — | Remove by group ID or `ALL`. Mutually exclusive with posting. |
-| `--list` | string | — | List by group ID or `ALL`. Outputs tab-separated. |
 | `--open` | string | — | URL to open when notification body is clicked |
 | `--execute` | string | — | Shell command to run when notification body is clicked |
 | `--activate` | string | — | Bundle ID of app to bring forward when notification body is clicked |
@@ -121,10 +128,10 @@ nihil/
 ├── Info.plist                  # Bundle config (LSUIElement, bundle ID, version)
 ├── SPEC.md
 ├── Sources/
-│   ├── main.swift              # Entry point: parse args, detect mode, run NSApplication
+│   ├── main.swift              # Entry point: parse mode, detect callback, run NSApplication
 │   ├── AppDelegate.swift       # NSApplicationDelegate + async notification flow
 │   ├── NotificationDelegate.swift  # UNUserNotificationCenterDelegate (click handling)
-│   ├── CLI.swift               # ParsableArguments struct (all flags)
+│   ├── CLI.swift               # PostOptions, RemoveOptions, ListOptions, NihilMode, parseMode()
 │   ├── Action.swift            # Action button parsing + UNNotificationAction/Category setup
 │   └── Callback.swift          # Executes post-click actions (open/execute/activate)
 └── Tests/

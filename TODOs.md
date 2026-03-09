@@ -20,9 +20,33 @@
 
 ## Backlog
 
-- [ ] #003 Implement `NotificationPoster.post()`, `remove()`, `list()`
+- [ ] #003 Refactor CLI to subcommand-based design ([plan](docs/plans/cli-subcommands.md))
+  - **Summary**: Replace the flat `CLIOptions` struct (with runtime mutual-exclusion validation)
+    with three typed `ParsableArguments` structs (`PostOptions`, `RemoveOptions`, `ListOptions`)
+    and a `NihilMode` enum for dispatch. `remove` and `list` become explicit subcommands;
+    `post` is the default so `nihil --message "hi"` continues to work without typing `post`.
+    Eliminates `validateMutualExclusion()` — the type system now enforces the separation.
+  - **Why**: Mutual exclusion via runtime validation (#002) is correct but works around a
+    structural problem: three distinct modes collapsed into one struct. Separate types make the
+    CLI self-documenting, produce better per-subcommand `--help` output, and remove the need for
+    `NihilError.invalidOptions`.
+  - **Relevant files/concepts**: `Sources/NihilCore/CLI.swift` (replace `CLIOptions`),
+    `Sources/nihil/main.swift` (use `parseMode()`, simplify callback detection),
+    `Sources/NihilCore/AppDelegate.swift` (switch on `NihilMode`),
+    `Sources/NihilCore/NotificationPoster.swift` (update `post()` signature to `PostOptions`),
+    `Tests/NihilCoreTests/CLIParsingTests.swift` (restructure; delete mutual-exclusion tests).
+  - **Subtasks**:
+    - [ ] #003a Create `docs/plans/cli-subcommands.md`
+    - [ ] #003b Write failing tests for `PostOptions`, `RemoveOptions`, `ListOptions` (TDD-red)
+    - [ ] #003c Replace `CLI.swift`: new structs + `NihilMode` + `parseMode()`
+    - [ ] #003d Update `main.swift` to use `parseMode()`
+    - [ ] #003e Update `AppDelegate.swift` to switch on `NihilMode`
+    - [ ] #003f Update `NotificationPoster.swift` signature to accept `PostOptions`
+    - [ ] #003g Remove `NihilError.invalidOptions` (no callers remain)
+
+- [ ] #004 Implement `NotificationPoster.post()`, `remove()`, `list()`
   - **Summary**: The core notification engine. `post()` requests authorization, builds a
-    `UNMutableNotificationContent` from `CLIOptions` (title, subtitle, body, sound,
+    `UNMutableNotificationContent` from `PostOptions` (title, subtitle, body, sound,
     interruptionLevel, userInfo callback keys), and calls `UNUserNotificationCenter.add()`.
     `remove()` filters `deliveredNotifications()` by group ID and removes matches.
     `list()` returns the filtered delivered set for tab-separated printing.
@@ -36,7 +60,7 @@
     `CallbackExecutor.UserInfoKey` (keys to store in `userInfo`),
     `Tests/NihilIntegrationTests/NotificationIntegrationTests.swift`.
 
-- [ ] #004 Implement `NotificationAction.parse()` and `toUNAction()`
+- [ ] #005 Implement `NotificationAction.parse()` and `toUNAction()`
   - **Summary**: Parse the `--action "label=...,type=...,value=..."` spec string into a
     `NotificationAction` struct, validate all fields (label present, type one of
     `open|execute|activate`, value present, max 3 actions per notification), and convert to a
@@ -53,21 +77,21 @@
     `docs/architecture.md` §Action buttons (category identifier derivation, registration timing),
     `Tests/NihilCoreTests/ActionParsingTests.swift`.
 
-- [ ] #005 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit)
-  - **Summary**: Wire the full post-mode dispatch: route `--remove` to `poster.remove()`,
-    `--list` to `poster.list()` with formatted output, and the posting path through auth →
-    `poster.post()` → exit. Handle the `--message`-from-stdin fallback (`isatty` check).
+- [ ] #006 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit)
+  - **Summary**: Wire the full post-mode dispatch: switch on `NihilMode` to route `.remove` to
+    `poster.remove()`, `.list` to `poster.list()` with formatted output, and `.post` through
+    auth → `poster.post()` → exit. Handle the `--message`-from-stdin fallback (`isatty` check).
     Produce the correct exit codes (0 on success, 1 on auth denied or other error).
   - **Why**: `AppDelegate` is the orchestrator that makes nihil behave correctly as a CLI tool.
-    SPEC.md §CLI Interface defines the flag routing and SPEC.md §Authorization defines the
+    SPEC.md §CLI Interface defines the subcommand routing and SPEC.md §Authorization defines the
     error message and exit behaviour on denial. The stub currently exits immediately without
     doing any work.
   - **Relevant files/concepts**: `Sources/NihilCore/AppDelegate.swift` (`handleCLIOptions`),
     `Sources/NihilCore/NotificationPoster.swift`, `Sources/nihil/main.swift` (mode detection,
-    how `CLIOptions?` is passed in), `isatty(STDIN_FILENO)` (stdin piping detection),
+    how `NihilMode?` is passed in), `isatty(STDIN_FILENO)` (stdin piping detection),
     SPEC.md §CLI Interface (stdin fallback example), `NihilError.authorizationDenied`.
 
-- [ ] #006 Implement `CallbackExecutor.execute()` (open/execute/activate dispatch)
+- [ ] #007 Implement `CallbackExecutor.execute()` (open/execute/activate dispatch)
   - **Summary**: Read `nihil.execute`, `nihil.open`, and `nihil.activate` keys from the
     notification's `userInfo` dictionary and dispatch each: run shell commands via
     `CommandRunnerInterface`, open URLs via `WorkspaceInterface.open()`, and activate apps
@@ -75,7 +99,7 @@
     that URL. All three are independent and non-exclusive — a notification may carry any
     combination.
   - **Why**: Click callbacks are a core goal — SPEC.md §Goals "Support click callbacks (open
-    URL, run command, activate app)". The `userInfo` keys are stored during `post()` (#003)
+    URL, run command, activate app)". The `userInfo` keys are stored during `post()` (#004)
     and read back here when nihil is re-launched on click. Without this, clicking a notification
     does nothing.
   - **Relevant files/concepts**: `Sources/NihilCore/Callback.swift` (`CallbackExecutor`,
@@ -83,7 +107,7 @@
     `docs/architecture.md` §userInfo key schema,
     `Tests/NihilCoreTests/CallbackTests.swift` (mock-based tests already written, currently red).
 
-- [ ] #007 Implement `NotificationDelegate` click handling (action identifier routing)
+- [ ] #008 Implement `NotificationDelegate` click handling (action identifier routing)
   - **Summary**: In `didReceive`, check `response.actionIdentifier` to distinguish body clicks
     (`UNNotificationDefaultActionIdentifier`) from button clicks (custom identifiers). For body
     clicks, dispatch via `CallbackExecutor.execute(userInfo:actionIdentifier:)` using the
@@ -92,7 +116,7 @@
     the appropriate action type.
   - **Why**: This is the re-launch half of the click callback flow — SPEC.md §Architecture
     "Re-launch for click callbacks" and SPEC.md §Action buttons "If the user clicks a button,
-    that button's action fires instead". Depends on #006 (`CallbackExecutor`) and #004
+    that button's action fires instead". Depends on #007 (`CallbackExecutor`) and #005
     (action button `userInfo` schema) being complete first.
   - **Relevant files/concepts**: `Sources/NihilCore/NotificationDelegate.swift`
     (`userNotificationCenter(_:didReceive:withCompletionHandler:)`),
@@ -100,7 +124,7 @@
     `docs/architecture.md` §Notification lifecycle (steps 6–12),
     `CallbackExecutor.UserInfoKey.actionPrefix`.
 
-- [ ] #008 Code signing and notarization guide
+- [ ] #009 Code signing and notarization guide
   - **Summary**: Document the steps to sign `nihil.app` with an Apple Developer ID certificate
     and submit it for notarization, so Gatekeeper allows it to run on machines where it wasn't
     built. Include the Makefile targets or scripts needed (`codesign`, `xcrun notarytool`).
@@ -112,7 +136,7 @@
     `Makefile` (add `sign` and `notarize` targets), Apple Developer ID certificate,
     `xcrun codesign`, `xcrun notarytool`, `docs/` (create `docs/distribution.md`).
 
-- [ ] #009 Homebrew distribution (cask vs formula decision)
+- [ ] #010 Homebrew distribution (cask vs formula decision)
   - **Summary**: Publish nihil so users can install it with `brew install nihil` or
     `brew install --cask nihil`. A **cask** installs the `.app` bundle to `/Applications` and
     adds a PATH symlink — the right model for nihil. A **formula** compiles from source, which
@@ -125,7 +149,7 @@
   - **Relevant files/concepts**: `Makefile` (`build`, `install` targets as reference for what
     the cask needs to replicate), SPEC.md §Build & Distribution "Release artifact",
     `docs/` (create `docs/distribution.md`), Homebrew Cask cookbook
-    (`https://docs.brew.sh/Cask-Cookbook`), #008 (notarization is a prerequisite for cask
+    (`https://docs.brew.sh/Cask-Cookbook`), #009 (notarization is a prerequisite for cask
     distribution).
 
 ---
