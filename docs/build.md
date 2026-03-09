@@ -153,6 +153,24 @@ make clean
 
 ---
 
+## Git hooks
+
+A pre-commit hook lives at `scripts/pre-commit`. It runs three checks before
+every commit: `swift build`, `swiftlint --strict`, and `swift-format` format
+verification on staged Swift files.
+
+Install the hook once after cloning:
+
+```sh
+make hooks
+# Symlinks scripts/pre-commit → .git/hooks/pre-commit
+```
+
+If the hook rejects a commit because of formatting, run `make format` then
+re-stage and re-commit.
+
+---
+
 ## Project structure that SPM produces
 
 After `swift build`:

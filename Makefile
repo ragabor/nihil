@@ -3,7 +3,7 @@ APP      := $(BINARY).app
 CONTENTS := $(APP)/Contents
 RELEASE  := .build/release/$(BINARY)
 
-.PHONY: all build check lint format resolve test test-integration install clean deps
+.PHONY: all build check lint format resolve test test-integration install clean deps hooks
 
 # ─── Primary targets ────────────────────────────────────────────────────────
 
@@ -76,6 +76,12 @@ deps:
 	@which swiftlint  > /dev/null || brew install swiftlint
 	@which swift-format > /dev/null || brew install swift-format
 	@echo "✓ Dependencies satisfied"
+
+## hooks: Install git pre-commit hook (run once after cloning).
+hooks:
+	@chmod +x scripts/pre-commit
+	@ln -sf "$(PWD)/scripts/pre-commit" .git/hooks/pre-commit
+	@echo "✓ Installed pre-commit hook → .git/hooks/pre-commit"
 
 ## clean: Remove build artifacts and app bundle.
 clean:

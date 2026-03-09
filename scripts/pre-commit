@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "pre-commit: swift build"
+if ! swift build 2>&1; then
+    echo "✗ Build failed — commit aborted"
+    exit 1
+fi
+
+echo "pre-commit: swiftlint --strict"
+if ! swiftlint --strict; then
+    echo "✗ SwiftLint failed — commit aborted"
+    exit 1
+fi
+
+echo "pre-commit: swift-format check"
+STAGED=$(git diff --cached --name-only --diff-filter=ACM | grep '\.swift$' || true)
+if [ -n "$STAGED" ]; then
+    NEEDS_FORMAT=()
+    while IFS= read -r f; do
+        if ! swift-format format "$f" | diff --brief - "$f" > /dev/null 2>&1; then
+            NEEDS_FORMAT+=("$f")
+        fi
+    done <<< "$STAGED"
+    if [ ${#NEEDS_FORMAT[@]} -gt 0 ]; then
+        printf '  needs formatting: %s\n' "${NEEDS_FORMAT[@]}"
+        echo "✗ Format check failed — run: make format"
+        exit 1
+    fi
+fi
+
+echo "✓ All pre-commit checks passed"
