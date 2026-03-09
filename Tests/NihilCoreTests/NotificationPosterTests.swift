@@ -35,7 +35,11 @@ final class MockNotificationCenter: NotificationCenterInterface {
         removeAllCalled = true
     }
 
-    func setNotificationCategories(_ categories: Set<UNNotificationCategory>) {}
+    var capturedCategories: [Set<UNNotificationCategory>] = []
+
+    func setNotificationCategories(_ categories: Set<UNNotificationCategory>) {
+        capturedCategories.append(categories)
+    }
 }
 
 // MARK: - Tests
@@ -132,6 +136,50 @@ final class NotificationPosterTests: XCTestCase {
         try await poster.post(message: "msg", options: opts)
         let userInfo = mock.addedRequests[0].content.userInfo
         XCTAssertEqual(userInfo[CallbackExecutor.UserInfoKey.group] as? String, "my-group")
+    }
+
+    // MARK: - post() action wiring
+
+    func testPost_withOneAction_registersCategoryOnce() async throws {
+        let opts = try PostOptions.parse(["--action", "label=Deploy,type=execute,value=make deploy-prod"])
+        try await poster.post(message: "msg", options: opts)
+        XCTAssertEqual(mock.capturedCategories.count, 1)
+    }
+
+    func testPost_withOneAction_setsCategoryIdentifier() async throws {
+        let spec = "label=Deploy,type=execute,value=make deploy-prod"
+        let opts = try PostOptions.parse(["--group", "ci", "--action", spec])
+        try await poster.post(message: "msg", options: opts)
+        let request = mock.addedRequests[0]
+        XCTAssertEqual(request.content.categoryIdentifier, request.identifier)
+    }
+
+    func testPost_withOneAction_storesActionPayloadInUserInfo() async throws {
+        let opts = try PostOptions.parse(["--action", "label=Deploy,type=execute,value=make deploy-prod"])
+        try await poster.post(message: "msg", options: opts)
+        let userInfo = mock.addedRequests[0].content.userInfo
+        XCTAssertEqual(userInfo["nihil.action.deploy"] as? String, "make deploy-prod")
+    }
+
+    func testPost_withNoActions_doesNotRegisterCategory() async throws {
+        let opts = try PostOptions.parse([])
+        try await poster.post(message: "msg", options: opts)
+        XCTAssertTrue(mock.capturedCategories.isEmpty)
+    }
+
+    func testPost_withMoreThan3Actions_throwsInvalidAction() async throws {
+        let opts = try PostOptions.parse([
+            "--action", "label=A,type=execute,value=cmd-a",
+            "--action", "label=B,type=execute,value=cmd-b",
+            "--action", "label=C,type=execute,value=cmd-c",
+            "--action", "label=D,type=execute,value=cmd-d",
+        ])
+        do {
+            try await poster.post(message: "msg", options: opts)
+            XCTFail("Expected NihilError.invalidAction")
+        } catch NihilError.invalidAction {
+            // expected
+        }
     }
 
     // MARK: - remove()

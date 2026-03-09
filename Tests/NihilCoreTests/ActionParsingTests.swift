@@ -89,9 +89,9 @@ final class ActionParsingTests: XCTestCase {
 
     // MARK: - toUNAction
 
-    func testToUNAction_producesActionWithMatchingTitle() throws {
+    func testToUNAction_producesActionWithMatchingTitle() {
         let action = NotificationAction(label: "Open", type: .open, value: "https://example.com")
-        let unAction = try action.toUNAction()
+        let unAction = action.toUNAction()
         XCTAssertEqual(unAction.title, "Open")
     }
 }

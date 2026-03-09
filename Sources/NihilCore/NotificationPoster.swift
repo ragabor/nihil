@@ -103,7 +103,29 @@ public final class NotificationPoster {
         if let execute = options.execute { userInfo[CallbackExecutor.UserInfoKey.execute] = execute }
         if let open = options.open { userInfo[CallbackExecutor.UserInfoKey.open] = open }
         if let activate = options.activate { userInfo[CallbackExecutor.UserInfoKey.activate] = activate }
+
+        let parsedActions = try options.actions.map { try NotificationAction.parse($0) }
+        guard parsedActions.count <= 3 else {
+            throw NihilError.invalidAction(
+                "Maximum 3 action buttons per notification, got \(parsedActions.count)"
+            )
+        }
+        for action in parsedActions {
+            userInfo[CallbackExecutor.UserInfoKey.actionPrefix + action.identifier] = action.value
+        }
         content.userInfo = userInfo
+
+        if !parsedActions.isEmpty {
+            let unActions = parsedActions.map { $0.toUNAction() }
+            let category = UNNotificationCategory(
+                identifier: identifier,
+                actions: unActions,
+                intentIdentifiers: [],
+                options: []
+            )
+            center.setNotificationCategories([category])
+            content.categoryIdentifier = identifier
+        }
 
         let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
         try await center.add(request)
