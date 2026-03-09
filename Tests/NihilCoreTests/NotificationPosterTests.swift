@@ -143,7 +143,7 @@ final class NotificationPosterTests: XCTestCase {
     }
 
     func testRemove_ALL_callsRemoveAll() async {
-        await poster.remove(groupID: "ALL")
+        await poster.remove(groupID: NotificationPoster.allGroups)
         XCTAssertTrue(mock.removeAllCalled)
         XCTAssertTrue(mock.removedIdentifiers.isEmpty)
     }
@@ -151,7 +151,7 @@ final class NotificationPosterTests: XCTestCase {
     // MARK: - list()
 
     func testList_ALL_returnsAll() async {
-        let result = await poster.list(groupID: "ALL")
+        let result = await poster.list(groupID: NotificationPoster.allGroups)
         // stubbedDelivered is empty; verify we get all (empty) without filtering
         XCTAssertEqual(result.count, mock.stubbedDelivered.count)
     }

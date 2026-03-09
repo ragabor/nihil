@@ -56,6 +56,9 @@ public struct SystemNotificationCenter: NotificationCenterInterface {
 ///
 /// The real `UNUserNotificationCenter` is used in production; a mock is injected in tests.
 public final class NotificationPoster {
+    /// Sentinel group ID meaning "all delivered notifications".
+    public static let allGroups = "ALL"
+
     private let center: NotificationCenterInterface
 
     public init(center: NotificationCenterInterface = SystemNotificationCenter()) {
@@ -90,8 +93,13 @@ public final class NotificationPoster {
         }
 
         var userInfo: [String: String] = [:]
-        let identifier = options.group ?? UUID().uuidString
-        if let group = options.group { userInfo[CallbackExecutor.UserInfoKey.group] = group }
+        let identifier: String
+        if let group = options.group {
+            identifier = group
+            userInfo[CallbackExecutor.UserInfoKey.group] = group
+        } else {
+            identifier = UUID().uuidString
+        }
         if let execute = options.execute { userInfo[CallbackExecutor.UserInfoKey.execute] = execute }
         if let open = options.open { userInfo[CallbackExecutor.UserInfoKey.open] = open }
         if let activate = options.activate { userInfo[CallbackExecutor.UserInfoKey.activate] = activate }
@@ -103,9 +111,9 @@ public final class NotificationPoster {
 
     // MARK: - Remove
 
-    /// Remove delivered notifications matching `groupID`, or all if `groupID == "ALL"`.
+    /// Remove delivered notifications matching `groupID`, or all if `groupID == allGroups`.
     public func remove(groupID: String) async {
-        if groupID == "ALL" {
+        if groupID == Self.allGroups {
             center.removeAllDeliveredNotifications()
         } else {
             center.removeDeliveredNotifications(withIdentifiers: [groupID])
@@ -114,10 +122,10 @@ public final class NotificationPoster {
 
     // MARK: - List
 
-    /// Return delivered notifications matching `groupID`, or all if `groupID == "ALL"`.
+    /// Return delivered notifications matching `groupID`, or all if `groupID == allGroups`.
     public func list(groupID: String) async -> [UNNotification] {
         let all = await center.deliveredNotifications()
-        if groupID == "ALL" { return all }
+        if groupID == Self.allGroups { return all }
         return all.filter { $0.request.identifier == groupID }
     }
 }
