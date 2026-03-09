@@ -10,20 +10,15 @@
   - [x] #001e NihilCore source stubs (NihilError, CLI, Action, Callback, NotificationPoster, AppDelegate, NotificationDelegate)
   - [x] #001f Unit and integration test stubs
 
+- [x] #002 Implement CLI validation (mutual exclusion: `--remove`/`--list` vs `--message`) ([plan](docs/plans/cli-validation.md))
+  - [x] #002a Create docs/plans/cli-validation.md
+  - [x] #002b Add `NihilError.invalidOptions(String)` to `NihilError.swift`
+  - [x] #002c Write failing tests in `CLIParsingTests.swift` (TDD-red)
+  - [x] #002d Implement `validate()` + `validateMutualExclusion()` in `CLI.swift`; change `title` to `String?`
+
 ---
 
 ## Backlog
-
-- [ ] #002 Implement CLI validation (mutual exclusion: `--remove`/`--list` vs `--message`)
-  - **Summary**: Add argument-level validation so that `--remove` and `--list` cannot be combined
-    with `--message`, `--title`, `--sound`, or any other posting flags. Exit with a clear error
-    message if the combination is invalid.
-  - **Why**: SPEC.md §CLI Interface states "`--remove` and `--list` are mutually exclusive with
-    `--message`". Without this guard, a user running `nihil --message "x" --remove ALL` gets
-    silent undefined behaviour.
-  - **Relevant files/concepts**: `Sources/NihilCore/CLI.swift` (`CLIOptions`),
-    `ParsableArguments.validate()` (ArgumentParser hook for post-parse validation),
-    `Tests/NihilCoreTests/CLIParsingTests.swift` (add mutual-exclusion test cases).
 
 - [ ] #003 Implement `NotificationPoster.post()`, `remove()`, `list()`
   - **Summary**: The core notification engine. `post()` requests authorization, builds a

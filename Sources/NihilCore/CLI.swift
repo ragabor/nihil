@@ -19,7 +19,7 @@ public struct CLIOptions: ParsableArguments {
     public var message: String?
 
     @Option(help: "The notification title.")
-    public var title: String = "Terminal"
+    public var title: String?
 
     @Option(help: "The notification subtitle.")
     public var subtitle: String?
@@ -68,4 +68,32 @@ public struct CLIOptions: ParsableArguments {
         help: "Request Time Sensitive interruption level to show even when Focus is active."
     )
     public var ignoreDnD: Bool = false
+
+    // MARK: - Validation
+
+    /// Called automatically by swift-argument-parser after parsing completes.
+    public mutating func validate() throws {
+        try validateMutualExclusion()
+    }
+
+    /// Throws `NihilError.invalidOptions` if management flags and posting flags coexist.
+    public func validateMutualExclusion() throws {
+        if remove != nil && list != nil {
+            throw NihilError.invalidOptions("--remove and --list are mutually exclusive")
+        }
+
+        let isManagement = remove != nil || list != nil
+        guard isManagement else { return }
+
+        if message != nil { throw NihilError.invalidOptions("--message cannot be combined with --remove or --list") }
+        if title != nil { throw NihilError.invalidOptions("--title cannot be combined with --remove or --list") }
+        if subtitle != nil { throw NihilError.invalidOptions("--subtitle cannot be combined with --remove or --list") }
+        if sound != nil { throw NihilError.invalidOptions("--sound cannot be combined with --remove or --list") }
+        if group != nil { throw NihilError.invalidOptions("--group cannot be combined with --remove or --list") }
+        if open != nil { throw NihilError.invalidOptions("--open cannot be combined with --remove or --list") }
+        if execute != nil { throw NihilError.invalidOptions("--execute cannot be combined with --remove or --list") }
+        if activate != nil { throw NihilError.invalidOptions("--activate cannot be combined with --remove or --list") }
+        if !actions.isEmpty { throw NihilError.invalidOptions("--action cannot be combined with --remove or --list") }
+        if ignoreDnD { throw NihilError.invalidOptions("--ignore-dnd cannot be combined with --remove or --list") }
+    }
 }

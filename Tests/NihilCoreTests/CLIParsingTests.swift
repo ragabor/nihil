@@ -7,9 +7,9 @@ final class CLIParsingTests: XCTestCase {
     // Use parse([]) rather than CLIOptions() — property wrappers are unreadable
     // on a raw-initialized ParsableArguments instance (no parsing has occurred).
 
-    func testDefaultTitle_isTerminal() throws {
+    func testDefaultTitle_isNil() throws {
         let opts = try CLIOptions.parse([])
-        XCTAssertEqual(opts.title, "Terminal")
+        XCTAssertNil(opts.title)
     }
 
     func testDefaultMessage_isNil() throws {
@@ -106,5 +106,102 @@ final class CLIParsingTests: XCTestCase {
     func testList_isParsed() throws {
         let opts = try CLIOptions.parse(["--list", "ALL"])
         XCTAssertEqual(opts.list, "ALL")
+    }
+
+    // MARK: - Mutual exclusion: integration (parse() calls validate() automatically)
+
+    func testRemoveWithMessage_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--message", "hi"]))
+    }
+
+    func testRemoveWithTitle_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--title", "My App"]))
+    }
+
+    func testRemoveWithSubtitle_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--subtitle", "Sub"]))
+    }
+
+    func testRemoveWithSound_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--sound", "default"]))
+    }
+
+    func testRemoveWithGroup_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--group", "g"]))
+    }
+
+    func testRemoveWithOpen_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--open", "https://x.com"]))
+    }
+
+    func testRemoveWithExecute_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--execute", "make test"]))
+    }
+
+    func testRemoveWithActivate_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--activate", "com.apple.Safari"]))
+    }
+
+    func testRemoveWithAction_throws() {
+        XCTAssertThrowsError(
+            try CLIOptions.parse(["--remove", "ALL", "--action", "label=X,type=open,value=y"])
+        )
+    }
+
+    func testRemoveWithIgnoreDnD_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--ignore-dnd"]))
+    }
+
+    func testListWithMessage_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--list", "ALL", "--message", "hi"]))
+    }
+
+    func testRemoveAndList_throws() {
+        XCTAssertThrowsError(try CLIOptions.parse(["--remove", "ALL", "--list", "ALL"]))
+    }
+
+    func testRemoveAlone_succeeds() {
+        XCTAssertNoThrow(try CLIOptions.parse(["--remove", "ALL"]))
+    }
+
+    func testListAlone_succeeds() {
+        XCTAssertNoThrow(try CLIOptions.parse(["--list", "ALL"]))
+    }
+
+    // MARK: - Mutual exclusion: unit (validateMutualExclusion() for typed error assertions)
+
+    func testRemoveWithMessage_throwsInvalidOptions() throws {
+        var opts = try CLIOptions.parse(["--remove", "ALL"])
+        opts.message = "hi"
+        XCTAssertThrowsError(try opts.validateMutualExclusion()) { error in
+            guard case NihilError.invalidOptions = error else {
+                XCTFail("Expected NihilError.invalidOptions, got \(error)"); return
+            }
+        }
+    }
+
+    func testRemoveAndList_throwsInvalidOptions() throws {
+        var opts = try CLIOptions.parse(["--remove", "ALL"])
+        opts.list = "ALL"
+        XCTAssertThrowsError(try opts.validateMutualExclusion()) { error in
+            guard case NihilError.invalidOptions = error else {
+                XCTFail("Expected NihilError.invalidOptions, got \(error)"); return
+            }
+        }
+    }
+
+    func testRemoveAlone_validateMutualExclusion_succeeds() throws {
+        let opts = try CLIOptions.parse(["--remove", "ALL"])
+        XCTAssertNoThrow(try opts.validateMutualExclusion())
+    }
+
+    func testListAlone_validateMutualExclusion_succeeds() throws {
+        let opts = try CLIOptions.parse(["--list", "ALL"])
+        XCTAssertNoThrow(try opts.validateMutualExclusion())
+    }
+
+    func testNoManagementFlags_validateMutualExclusion_succeeds() throws {
+        let opts = try CLIOptions.parse(["--message", "hi", "--title", "T"])
+        XCTAssertNoThrow(try opts.validateMutualExclusion())
     }
 }
