@@ -2,39 +2,10 @@
 
 ## In Progress
 
-- [ ] #001 Build project scaffolding ([plan](docs/plans/scaffolding.md))
-  - [x] #001a Package.swift, Info.plist, .gitignore
-  - [x] #001b Makefile with all targets
-  - [x] #001c Lint/format configs (.swiftlint.yml, .swift-format)
-  - [x] #001d CLAUDE.md, TODOs.md, docs/
-  - [x] #001e NihilCore source stubs (NihilError, CLI, Action, Callback, NotificationPoster, AppDelegate, NotificationDelegate)
-  - [x] #001f Unit and integration test stubs
-
-- [x] #002 Implement CLI validation (mutual exclusion: `--remove`/`--list` vs `--message`) ([plan](docs/plans/cli-validation.md))
-  - [x] #002a Create docs/plans/cli-validation.md
-  - [x] #002b Add `NihilError.invalidOptions(String)` to `NihilError.swift`
-  - [x] #002c Write failing tests in `CLIParsingTests.swift` (TDD-red)
-  - [x] #002d Implement `validate()` + `validateMutualExclusion()` in `CLI.swift`; change `title` to `String?`
-
 ---
 
 ## Backlog
 
-- [ ] #004 Implement `NotificationPoster.post()`, `remove()`, `list()`
-  - **Summary**: The core notification engine. `post()` requests authorization, builds a
-    `UNMutableNotificationContent` from `PostOptions` (title, subtitle, body, sound,
-    interruptionLevel, userInfo callback keys), and calls `UNUserNotificationCenter.add()`.
-    `remove()` filters `deliveredNotifications()` by group ID and removes matches.
-    `list()` returns the filtered delivered set for tab-separated printing.
-  - **Why**: This is the primary goal of the tool — SPEC.md §Goals "Send macOS notifications
-    from the command line". Every other feature depends on this working. The integration tests
-    in `NihilIntegrationTests` are all gated on `post()` being implemented.
-  - **Relevant files/concepts**: `Sources/NihilCore/NotificationPoster.swift`
-    (`NotificationCenterInterface`, `SystemNotificationCenter`), `Sources/NihilCore/NihilError.swift`
-    (`.authorizationDenied`), SPEC.md §Authorization (first-run permission dialog flow),
-    SPEC.md §Architecture "Native grouping" (`UNNotificationRequest.identifier` = group ID),
-    `CallbackExecutor.UserInfoKey` (keys to store in `userInfo`),
-    `Tests/NihilIntegrationTests/NotificationIntegrationTests.swift`.
 
 - [ ] #005 Implement `NotificationAction.parse()` and `toUNAction()`
   - **Summary**: Parse the `--action "label=...,type=...,value=..."` spec string into a
@@ -132,8 +103,23 @@
 
 ## Done
 
-- [x] #003 Refactor CLI to subcommand-based design ([plan](docs/plans/cli-subcommands.md))
-
 - [x] #000 Initialize the nihil project
   - [x] #000a Initialize git repository
   - [x] #000b Write SPEC.md
+- [x] #001 Build project scaffolding ([plan](docs/plans/scaffolding.md))
+  - [x] #001a Package.swift, Info.plist, .gitignore
+  - [x] #001b Makefile with all targets
+  - [x] #001c Lint/format configs (.swiftlint.yml, .swift-format)
+  - [x] #001d CLAUDE.md, TODOs.md, docs/
+  - [x] #001e NihilCore source stubs (NihilError, CLI, Action, Callback, NotificationPoster, AppDelegate, NotificationDelegate)
+  - [x] #001f Unit and integration test stubs
+- [x] #002 Implement CLI validation (mutual exclusion: `--remove`/`--list` vs `--message`) ([plan](docs/plans/cli-validation.md))
+  - [x] #002a Create docs/plans/cli-validation.md
+  - [x] #002b Add `NihilError.invalidOptions(String)` to `NihilError.swift`
+  - [x] #002c Write failing tests in `CLIParsingTests.swift` (TDD-red)
+  - [x] #002d Implement `validate()` + `validateMutualExclusion()` in `CLI.swift`; change `title` to `String?`
+- [x] #003 Refactor CLI to subcommand-based design ([plan](docs/plans/cli-subcommands.md))
+- [x] #004 Implement `NotificationPoster.post()`, `remove()`, `list()` ([plan](docs/plans/notification-engine.md))
+  - [x] #004a Write `MockNotificationCenter` + failing unit tests (`NotificationPosterTests.swift`)
+  - [x] #004b Implement `post()` — auth, content, sound, ignoreDnD, userInfo, group identifier
+  - [x] #004c Implement `remove()` and `list()`

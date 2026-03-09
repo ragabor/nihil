@@ -70,23 +70,54 @@ public final class NotificationPoster {
     ///   - message: The notification body text.
     ///   - options: The parsed `PostOptions` (title, subtitle, sound, group, actions, etc.)
     /// - Throws: `NihilError.authorizationDenied` if the user has not granted permission.
-    ///           `NihilError.notImplemented` until #004 is complete.
     public func post(message: String, options: PostOptions) async throws {
-        throw NihilError.notImplemented
+        let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+        guard granted else { throw NihilError.authorizationDenied }
+
+        let content = UNMutableNotificationContent()
+        content.title = options.title ?? "Terminal"
+        content.subtitle = options.subtitle ?? ""
+        content.body = message
+
+        if let sound = options.sound {
+            content.sound = sound == "default"
+                ? .default
+                : UNNotificationSound(named: UNNotificationSoundName(sound))
+        }
+
+        if options.ignoreDnD {
+            content.interruptionLevel = .timeSensitive
+        }
+
+        var userInfo: [String: String] = [:]
+        let identifier = options.group ?? UUID().uuidString
+        if let group = options.group { userInfo[CallbackExecutor.UserInfoKey.group] = group }
+        if let execute = options.execute { userInfo[CallbackExecutor.UserInfoKey.execute] = execute }
+        if let open = options.open { userInfo[CallbackExecutor.UserInfoKey.open] = open }
+        if let activate = options.activate { userInfo[CallbackExecutor.UserInfoKey.activate] = activate }
+        content.userInfo = userInfo
+
+        let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        try await center.add(request)
     }
 
     // MARK: - Remove
 
     /// Remove delivered notifications matching `groupID`, or all if `groupID == "ALL"`.
     public func remove(groupID: String) async {
-        // TODO: implement (#003)
+        if groupID == "ALL" {
+            center.removeAllDeliveredNotifications()
+        } else {
+            center.removeDeliveredNotifications(withIdentifiers: [groupID])
+        }
     }
 
     // MARK: - List
 
     /// Return delivered notifications matching `groupID`, or all if `groupID == "ALL"`.
     public func list(groupID: String) async -> [UNNotification] {
-        // TODO: implement (#003)
-        return []
+        let all = await center.deliveredNotifications()
+        if groupID == "ALL" { return all }
+        return all.filter { $0.request.identifier == groupID }
     }
 }
