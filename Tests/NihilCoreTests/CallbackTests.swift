@@ -34,9 +34,11 @@ final class MockCommandRunner: CommandRunnerInterface {
 // MARK: - Tests
 
 final class CallbackTests: XCTestCase {
+    // swiftlint:disable implicitly_unwrapped_optional
     var workspace: MockWorkspace!
     var runner: MockCommandRunner!
     var executor: CallbackExecutor!
+    // swiftlint:enable implicitly_unwrapped_optional
 
     override func setUp() {
         super.setUp()
@@ -62,13 +64,14 @@ final class CallbackTests: XCTestCase {
         XCTAssertEqual(runner.executedCommands, ["echo hello"])
     }
 
-    func testExecute_withOpenKey_opensURL() {
+    func testExecute_withOpenKey_opensURL() throws {
         let urlString = "https://example.com"
+        let expectedURL = try XCTUnwrap(URL(string: urlString))
         let userInfo: [AnyHashable: Any] = [
             CallbackExecutor.UserInfoKey.open: urlString
         ]
         executor.execute(userInfo: userInfo)
-        XCTAssertEqual(workspace.openedURLs, [URL(string: urlString)!])
+        XCTAssertEqual(workspace.openedURLs, [expectedURL])
     }
 
     func testExecute_withActivateKey_looksUpAndOpensApp() {

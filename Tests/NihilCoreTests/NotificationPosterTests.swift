@@ -45,8 +45,10 @@ final class MockNotificationCenter: NotificationCenterInterface {
 // MARK: - Tests
 
 final class NotificationPosterTests: XCTestCase {
+    // swiftlint:disable implicitly_unwrapped_optional
     var mock: MockNotificationCenter!
     var poster: NotificationPoster!
+    // swiftlint:enable implicitly_unwrapped_optional
 
     override func setUp() {
         super.setUp()

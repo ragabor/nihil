@@ -25,8 +25,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             if let mode {
                 await handleMode(mode)
-            }
-            else {
+            } else {
                 // Callback mode: the delegate will call NSApp.terminate() after handling.
                 // Guard against the delegate never firing (e.g. permission revoked).
                 try? await Task.sleep(for: .seconds(10))
@@ -84,10 +83,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func printList(_ notifications: [UNNotification]) {
         print("GroupID\tTitle\tSubtitle\tMessage\tDelivered At")
-        for n in notifications {
-            let c = n.request.content
-            let group = c.userInfo[CallbackExecutor.UserInfoKey.group] as? String ?? ""
-            print("\(group)\t\(c.title)\t\(c.subtitle)\t\(c.body)\t\(n.date)")
+        for notification in notifications {
+            let content = notification.request.content
+            let group = content.userInfo[CallbackExecutor.UserInfoKey.group] as? String ?? ""
+            print("\(group)\t\(content.title)\t\(content.subtitle)\t\(content.body)\t\(notification.date)")
         }
     }
 }

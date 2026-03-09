@@ -21,6 +21,7 @@ import XCTest
 /// complete (#003, #004, #005, #006, #007). They fail because `NotificationPoster.post()`
 /// currently throws `NihilError.notImplemented`.
 final class NotificationIntegrationTests: XCTestCase {
+    // swiftlint:disable:next implicitly_unwrapped_optional
     private var poster: NotificationPoster!
     private let testGroupID = "nihil.integration-test"
 
