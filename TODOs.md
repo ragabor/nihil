@@ -7,23 +7,6 @@
 ## Backlog
 
 
-- [ ] #005 Implement `NotificationAction.parse()` and `toUNAction()`
-  - **Summary**: Parse the `--action "label=...,type=...,value=..."` spec string into a
-    `NotificationAction` struct, validate all fields (label present, type one of
-    `open|execute|activate`, value present, max 3 actions per notification), and convert to a
-    `UNNotificationAction` for registration with a `UNNotificationCategory`. The category must
-    be registered with the notification center before the request is posted.
-  - **Why**: Action buttons are nihil's primary new feature beyond terminal-notifier — SPEC.md
-    §Goals "Support action buttons on notifications (new — terminal-notifier didn't have this)".
-    SPEC.md §Action buttons documents the spec format and the 3-button limit. Without this,
-    `--action` flags are silently ignored.
-  - **Relevant files/concepts**: `Sources/NihilCore/Action.swift` (`NotificationAction`,
-    `ActionType`), `UNNotificationAction`, `UNNotificationCategory`,
-    `UNUserNotificationCenter.setNotificationCategories()`,
-    SPEC.md §Architecture "Action buttons via categories",
-    `docs/architecture.md` §Action buttons (category identifier derivation, registration timing),
-    `Tests/NihilCoreTests/ActionParsingTests.swift`.
-
 - [ ] #006 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit)
   - **Summary**: Wire the full post-mode dispatch: switch on `NihilMode` to route `.remove` to
     `poster.remove()`, `.list` to `poster.list()` with formatted output, and `.post` through
@@ -123,3 +106,8 @@
   - [x] #004a Write `MockNotificationCenter` + failing unit tests (`NotificationPosterTests.swift`)
   - [x] #004b Implement `post()` — auth, content, sound, ignoreDnD, userInfo, group identifier
   - [x] #004c Implement `remove()` and `list()`
+- [x] #005 Implement `NotificationAction.parse()` and `toUNAction()` ([plan](docs/plans/action-parsing.md))
+  - [x] #005a `NotificationAction.identifier` + `parse()` in `Action.swift`
+  - [x] #005b `toUNAction()` (non-throwing) in `Action.swift`
+  - [x] #005c Failing tests for action wiring in `NotificationPosterTests.swift`
+  - [x] #005d Update `NotificationPoster.post()` to wire actions
