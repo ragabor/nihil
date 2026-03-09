@@ -11,7 +11,4 @@ public enum NihilError: Error, Equatable {
 
     /// No message was provided via `--message` or stdin.
     case noMessage
-
-    /// Invalid combination of CLI flags (e.g. --remove with --message).
-    case invalidOptions(String)
 }

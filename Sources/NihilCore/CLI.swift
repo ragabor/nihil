@@ -1,19 +1,14 @@
 import ArgumentParser
 import Foundation
 
-/// All command-line options accepted by nihil.
-///
-/// Uses GNU-style `--double-dash` flags via swift-argument-parser.
-///
-/// **Testing note**: Do not call `CLIOptions()` directly — ArgumentParser property
-/// wrappers are unreadable on a raw-initialized instance. Use `CLIOptions.parse([])`
-/// to get a fully initialized instance with all defaults applied.
-public struct CLIOptions: ParsableArguments {
-    // Required by ParsableArguments. Do not call directly — property wrappers are
-    // unreadable until the instance has been through parse(). Use CLIOptions.parse([]).
-    public init() {}
+// MARK: - Post mode (default)
 
-    // MARK: - Notification content
+/// Flags for posting a notification. All optional except message (may come from stdin).
+///
+/// Testing note: use PostOptions.parse([]) not PostOptions() — property wrappers are
+/// unreadable until parse() has run.
+public struct PostOptions: ParsableArguments {
+    public init() {}
 
     @Option(help: "The notification body text. Reads from stdin if omitted.")
     public var message: String?
@@ -24,21 +19,12 @@ public struct CLIOptions: ParsableArguments {
     @Option(help: "The notification subtitle.")
     public var subtitle: String?
 
-    @Option(name: .customLong("sound"), help: "Sound name (e.g. 'Basso'), or 'default' for the system default.")
+    @Option(name: .customLong("sound"),
+            help: "Sound name (e.g. 'Basso'), or 'default' for the system default.")
     public var sound: String?
-
-    // MARK: - Grouping
 
     @Option(help: "Group ID. Replaces any previously delivered notification with the same ID.")
     public var group: String?
-
-    @Option(help: "Remove delivered notifications by group ID, or 'ALL' to remove everything.")
-    public var remove: String?
-
-    @Option(help: "List delivered notifications by group ID, or 'ALL'. Outputs tab-separated rows.")
-    public var list: String?
-
-    // MARK: - Click callbacks (applied when the notification body is clicked)
 
     @Option(help: "URL to open when the notification body is clicked.")
     public var open: String?
@@ -46,54 +32,84 @@ public struct CLIOptions: ParsableArguments {
     @Option(help: "Shell command to run when the notification body is clicked.")
     public var execute: String?
 
-    @Option(
-        name: .customLong("activate"),
-        help: "Bundle ID of the app to bring to the foreground when the notification body is clicked."
-    )
+    @Option(name: .customLong("activate"),
+            help: "Bundle ID of the app to bring to the foreground when the notification body is clicked.")
     public var activate: String?
 
-    // MARK: - Action buttons
-
-    @Option(
-        name: .customLong("action"),
-        parsing: .unconditionalSingleValue,
-        help: #"Action button spec: "label=<text>,type=<open|execute|activate>,value=<...>". Repeatable, max 3."#
-    )
+    @Option(name: .customLong("action"),
+            parsing: .unconditionalSingleValue,
+            help: #"Action button spec: "label=<text>,type=<open|execute|activate>,value=<...>". Repeatable, max 3."#)
     public var actions: [String] = []
 
-    // MARK: - Behaviour
-
-    @Flag(
-        name: .customLong("ignore-dnd"),
-        help: "Request Time Sensitive interruption level to show even when Focus is active."
-    )
+    @Flag(name: .customLong("ignore-dnd"),
+          help: "Request Time Sensitive interruption level to show even when Focus is active.")
     public var ignoreDnD: Bool = false
+}
 
-    // MARK: - Validation
+// MARK: - Management modes
 
-    /// Called automatically by swift-argument-parser after parsing completes.
-    public mutating func validate() throws {
-        try validateMutualExclusion()
-    }
+/// Arguments for `nihil remove <groupID|ALL>`.
+public struct RemoveOptions: ParsableArguments {
+    public init() {}
 
-    /// Throws `NihilError.invalidOptions` if management flags and posting flags coexist.
-    public func validateMutualExclusion() throws {
-        if remove != nil && list != nil {
-            throw NihilError.invalidOptions("--remove and --list are mutually exclusive")
+    @Argument(help: "Group ID to remove, or ALL to remove everything.")
+    public var groupID: String
+}
+
+/// Arguments for `nihil list <groupID|ALL>`.
+public struct ListOptions: ParsableArguments {
+    public init() {}
+
+    @Argument(help: "Group ID to list, or ALL to list everything.")
+    public var groupID: String
+}
+
+// MARK: - Dispatch enum
+
+/// The resolved operating mode after parsing CLI arguments.
+public enum NihilMode {
+    case post(PostOptions)
+    case remove(String)   // groupID
+    case list(String)     // groupID
+}
+
+// MARK: - Parser
+
+/// Parse `args` into a `NihilMode`, or return `nil` for callback re-launch mode.
+///
+/// - Returns `nil` when `args` is empty (macOS re-launched nihil after a notification click).
+/// - First arg `"remove"` → parses `RemoveOptions` from remaining args → `.remove(groupID)`.
+/// - First arg `"list"`   → parses `ListOptions`  from remaining args → `.list(groupID)`.
+/// - First arg `"post"` or any flag → parses `PostOptions` (strips `"post"` prefix if present)
+///   → `.post(opts)`.
+/// - On parse error, calls `exit(1)` via ArgumentParser's error reporting.
+public func parseMode(
+    _ args: [String] = Array(CommandLine.arguments.dropFirst())
+) -> NihilMode? {
+    guard !args.isEmpty else { return nil }
+
+    switch args.first {
+    case "remove":
+        do {
+            let opts = try RemoveOptions.parse(Array(args.dropFirst()))
+            return .remove(opts.groupID)
+        } catch {
+            RemoveOptions.exit(withError: error)
         }
-
-        let isManagement = remove != nil || list != nil
-        guard isManagement else { return }
-
-        if message != nil { throw NihilError.invalidOptions("--message cannot be combined with --remove or --list") }
-        if title != nil { throw NihilError.invalidOptions("--title cannot be combined with --remove or --list") }
-        if subtitle != nil { throw NihilError.invalidOptions("--subtitle cannot be combined with --remove or --list") }
-        if sound != nil { throw NihilError.invalidOptions("--sound cannot be combined with --remove or --list") }
-        if group != nil { throw NihilError.invalidOptions("--group cannot be combined with --remove or --list") }
-        if open != nil { throw NihilError.invalidOptions("--open cannot be combined with --remove or --list") }
-        if execute != nil { throw NihilError.invalidOptions("--execute cannot be combined with --remove or --list") }
-        if activate != nil { throw NihilError.invalidOptions("--activate cannot be combined with --remove or --list") }
-        if !actions.isEmpty { throw NihilError.invalidOptions("--action cannot be combined with --remove or --list") }
-        if ignoreDnD { throw NihilError.invalidOptions("--ignore-dnd cannot be combined with --remove or --list") }
+    case "list":
+        do {
+            let opts = try ListOptions.parse(Array(args.dropFirst()))
+            return .list(opts.groupID)
+        } catch {
+            ListOptions.exit(withError: error)
+        }
+    default:
+        let postArgs = args.first == "post" ? Array(args.dropFirst()) : args
+        do {
+            let opts = try PostOptions.parse(postArgs)
+            return .post(opts)
+        } catch {
+            PostOptions.exit(withError: error)
+        }
     }
 }

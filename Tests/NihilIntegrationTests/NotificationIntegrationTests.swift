@@ -52,7 +52,7 @@ final class NotificationIntegrationTests: XCTestCase {
     /// Currently fails because `NotificationPoster.post()` throws `NihilError.notImplemented`.
     /// This test defines the acceptance criteria for task #003.
     func testPost_deliversNotification() async throws {
-        let options = try CLIOptions.parse([
+        let options = try PostOptions.parse([
             "--title", "nihil Integration Test",
             "--group", testGroupID,
         ])
@@ -73,7 +73,7 @@ final class NotificationIntegrationTests: XCTestCase {
 
     /// Posting with the same group ID replaces the previous notification.
     func testPost_withSameGroupID_replacesExisting() async throws {
-        let options = try CLIOptions.parse(["--title", "nihil", "--group", testGroupID])
+        let options = try PostOptions.parse(["--title", "nihil", "--group", testGroupID])
 
         try await poster.post(message: "First message", options: options)
         try await Task.sleep(for: .milliseconds(300))
@@ -89,7 +89,7 @@ final class NotificationIntegrationTests: XCTestCase {
 
     /// Removing a notification by group ID removes it from the delivered list.
     func testRemove_byGroupID_removesNotification() async throws {
-        let options = try CLIOptions.parse(["--group", testGroupID])
+        let options = try PostOptions.parse(["--group", testGroupID])
         try await poster.post(message: "To be removed", options: options)
         try await Task.sleep(for: .milliseconds(300))
 

@@ -68,10 +68,10 @@ public final class NotificationPoster {
     ///
     /// - Parameters:
     ///   - message: The notification body text.
-    ///   - options: The full parsed `CLIOptions` (title, subtitle, sound, group, actions, etc.)
+    ///   - options: The parsed `PostOptions` (title, subtitle, sound, group, actions, etc.)
     /// - Throws: `NihilError.authorizationDenied` if the user has not granted permission.
-    ///           `NihilError.notImplemented` until #003 is complete.
-    public func post(message: String, options: CLIOptions) async throws {
+    ///           `NihilError.notImplemented` until #004 is complete.
+    public func post(message: String, options: PostOptions) async throws {
         throw NihilError.notImplemented
     }
 

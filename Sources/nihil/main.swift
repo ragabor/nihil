@@ -3,32 +3,16 @@ import NihilCore
 
 // ─── Detect operating mode ─────────────────────────────────────────────────
 //
-// nihil has two modes:
+// nihil has three modes, distinguished by the first CLI argument:
 //
-//   Post mode:     invoked directly by the user (`nihil --message "..." ...`)
-//   Callback mode: re-launched by the OS after the user clicks a delivered
-//                  notification (no posting flags present in CommandLine.arguments)
+//   Post mode (default): nihil [post] [--message "..." ...]
+//   Remove mode:         nihil remove <groupID|ALL>
+//   List mode:           nihil list <groupID|ALL>
+//   Callback mode:       no arguments — macOS re-launched nihil after a notification click
 //
-// We distinguish them by checking whether any of the posting flags appear in
-// the arguments. If none are present we hand control to AppDelegate and let
-// the UNUserNotificationCenterDelegate handle the click response.
+// parseMode() returns nil for callback mode (empty args), otherwise the parsed NihilMode.
 
-private let postingFlags: Set<String> = ["--message", "--remove", "--list"]
-private let isCallbackMode = !CommandLine.arguments.dropFirst().contains(where: postingFlags.contains)
-
-// ─── Parse CLI options (post mode only) ────────────────────────────────────
-
-private func parseOptions() -> CLIOptions {
-    do {
-        return try CLIOptions.parse()
-    }
-    catch {
-        fputs("\(error)\n", stderr)
-        exit(1)
-    }
-}
-
-let parsedOptions: CLIOptions? = isCallbackMode ? nil : parseOptions()
+let parsedMode: NihilMode? = parseMode()
 
 // ─── Launch NSApplication ───────────────────────────────────────────────────
 //
@@ -41,7 +25,7 @@ let app = NSApplication.shared
 // checker doesn't know that. MainActor.assumeIsolated lets us safely call into
 // @MainActor-isolated code (AppDelegate.init) without an async context.
 let delegate = MainActor.assumeIsolated {
-    AppDelegate(options: parsedOptions)
+    AppDelegate(mode: parsedMode)
 }
 app.delegate = delegate
 app.run()

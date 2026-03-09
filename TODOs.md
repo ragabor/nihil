@@ -20,30 +20,6 @@
 
 ## Backlog
 
-- [ ] #003 Refactor CLI to subcommand-based design ([plan](docs/plans/cli-subcommands.md))
-  - **Summary**: Replace the flat `CLIOptions` struct (with runtime mutual-exclusion validation)
-    with three typed `ParsableArguments` structs (`PostOptions`, `RemoveOptions`, `ListOptions`)
-    and a `NihilMode` enum for dispatch. `remove` and `list` become explicit subcommands;
-    `post` is the default so `nihil --message "hi"` continues to work without typing `post`.
-    Eliminates `validateMutualExclusion()` — the type system now enforces the separation.
-  - **Why**: Mutual exclusion via runtime validation (#002) is correct but works around a
-    structural problem: three distinct modes collapsed into one struct. Separate types make the
-    CLI self-documenting, produce better per-subcommand `--help` output, and remove the need for
-    `NihilError.invalidOptions`.
-  - **Relevant files/concepts**: `Sources/NihilCore/CLI.swift` (replace `CLIOptions`),
-    `Sources/nihil/main.swift` (use `parseMode()`, simplify callback detection),
-    `Sources/NihilCore/AppDelegate.swift` (switch on `NihilMode`),
-    `Sources/NihilCore/NotificationPoster.swift` (update `post()` signature to `PostOptions`),
-    `Tests/NihilCoreTests/CLIParsingTests.swift` (restructure; delete mutual-exclusion tests).
-  - **Subtasks**:
-    - [ ] #003a Create `docs/plans/cli-subcommands.md`
-    - [ ] #003b Write failing tests for `PostOptions`, `RemoveOptions`, `ListOptions` (TDD-red)
-    - [ ] #003c Replace `CLI.swift`: new structs + `NihilMode` + `parseMode()`
-    - [ ] #003d Update `main.swift` to use `parseMode()`
-    - [ ] #003e Update `AppDelegate.swift` to switch on `NihilMode`
-    - [ ] #003f Update `NotificationPoster.swift` signature to accept `PostOptions`
-    - [ ] #003g Remove `NihilError.invalidOptions` (no callers remain)
-
 - [ ] #004 Implement `NotificationPoster.post()`, `remove()`, `list()`
   - **Summary**: The core notification engine. `post()` requests authorization, builds a
     `UNMutableNotificationContent` from `PostOptions` (title, subtitle, body, sound,
@@ -155,6 +131,8 @@
 ---
 
 ## Done
+
+- [x] #003 Refactor CLI to subcommand-based design ([plan](docs/plans/cli-subcommands.md))
 
 - [x] #000 Initialize the nihil project
   - [x] #000a Initialize git repository
