@@ -1,0 +1,9 @@
+.DS_Store
+/.build
+/nihil.app
+*.o
+*.d
+xcuserdata/
+*.xcworkspace
+.swiftpm/
+Package.resolved

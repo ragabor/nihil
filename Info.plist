@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>com.nihil.nihil</string>
+    <key>CFBundleName</key>
+    <string>nihil</string>
+    <key>CFBundleShortVersionString</key>
+    <string>0.1.0</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleExecutable</key>
+    <string>nihil</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <!--
+        LSUIElement = true: background app — no Dock icon, no menu bar.
+        This is what lets nihil behave like a CLI tool while still being
+        a proper .app bundle (required for UNUserNotificationCenter).
+    -->
+    <key>LSUIElement</key>
+    <true/>
+    <!--
+        NSUserNotificationAlertStyle = alert: persistent notifications that
+        require explicit dismissal (vs. banners which auto-dismiss).
+    -->
+    <key>NSUserNotificationAlertStyle</key>
+    <string>alert</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+</dict>
+</plist>
