@@ -76,6 +76,9 @@ Keep it to ≤4 targeted questions. Use `AskUserQuestion`.
 
 ### 3. Plan
 - Create `docs/plans/<feature-name>.md` **before writing any code**.
+- The filename must be **semantically meaningful** — e.g. `notification-poster.md`, not a
+  generated slug like `bubbly-whistling-nova.md`. Declare the intended filename in the first
+  line of the plan so it can be renamed immediately if the tool created a random name.
 - Plan format:
   - **Goal**: one sentence
   - **Files to create/modify**: explicit list with line-level notes
@@ -178,3 +181,4 @@ Omit the `## Failing tests` section entirely when all tests pass.
 - **2026-03-08**: `XCTest` is not part of Command Line Tools — it requires a full Xcode install. `swift build` works with CLT only; `swift test` needs Xcode selected via `xcode-select`. Always verify Xcode is present before declaring the test harness complete. The Makefile `test` target now guards against this with an explicit check.
 - **2026-03-08**: `ParsableArguments.init()` is required by protocol but properties are unreadable on a raw-initialized instance — the property wrappers are uninitialised until `parse()` runs. Always use `CLIOptions.parse([])` to construct a default instance in tests. Never use `CLIOptions()` directly to read property values.
 - **2026-03-08**: `UNUserNotificationCenter.current()` crashes with `bundleProxyForCurrentProcess is nil` when called outside an app bundle context (e.g. from a `swift test` runner). Make system wrappers lazy — compute `.current()` in a property getter, not at `init` time. Keep direct `UNUserNotificationCenter` calls out of `setUp`/`tearDown`; route them through the injectable protocol instead.
+- **2026-03-09**: Plan Mode may generate a random slug as the plan filename (e.g. `bubbly-whistling-nova.md`). Always rename plan files to a semantically meaningful name (e.g. `notification-poster.md`) immediately after creation. The intended filename should be declared inside the plan so it is easy to identify.
