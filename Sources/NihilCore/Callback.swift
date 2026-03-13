@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import UserNotifications
 
 // MARK: - Protocols (dependency injection seams for unit tests)
 
@@ -59,6 +60,7 @@ public struct CallbackExecutor {
         public static let activate = "nihil.activate"
         public static let group = "nihil.group"
         public static let actionPrefix = "nihil.action."
+        public static let actionTypeSuffix = ".type"
     }
 
     private let workspace: WorkspaceInterface
@@ -75,31 +77,74 @@ public struct CallbackExecutor {
     /// Execute the callbacks stored in a notification's `userInfo`.
     ///
     /// - Parameter userInfo: The `userInfo` from a `UNNotificationResponse`.
-    ///   May contain `execute`, `open`, and/or `activate` keys.
+    ///   May contain `execute`, `open`, and/or `activate` keys (body click), or
+    ///   per-button `nihil.action.<id>` / `nihil.action.<id>.type` keys (button click).
     /// - Parameter actionIdentifier: The identifier of the button the user pressed,
-    ///   or `UNNotificationDefaultActionIdentifier` if the body was clicked.
+    ///   `UNNotificationDefaultActionIdentifier` if the body was clicked, or `nil`.
     public func execute(userInfo: [AnyHashable: Any], actionIdentifier: String? = nil) {
-        // 1. Shell command
+        // Dismiss — no dispatch.
+        if actionIdentifier == UNNotificationDismissActionIdentifier {
+            return
+        }
+
+        let isBodyClick =
+            actionIdentifier == nil
+            || actionIdentifier == UNNotificationDefaultActionIdentifier
+
+        if !isBodyClick, let actionID = actionIdentifier {
+            dispatchButtonAction(id: actionID, userInfo: userInfo)
+        } else {
+            dispatchBodyCallbacks(userInfo: userInfo)
+        }
+    }
+
+    // MARK: - Private dispatch helpers
+
+    private func dispatchButtonAction(id: String, userInfo: [AnyHashable: Any]) {
+        let valueKey = UserInfoKey.actionPrefix + id
+        let typeKey = valueKey + UserInfoKey.actionTypeSuffix
+        guard
+            let value = userInfo[valueKey] as? String,
+            let typeString = userInfo[typeKey] as? String
+        else { return }
+
+        switch NotificationAction.ActionType(rawValue: typeString) {
+        case .execute:
+            runner.run(command: value)
+        case .open:
+            openURL(value)
+        case .activate:
+            activateApp(value)
+        case .none:
+            break
+        }
+    }
+
+    private func dispatchBodyCallbacks(userInfo: [AnyHashable: Any]) {
         if let command = userInfo[UserInfoKey.execute] as? String {
             runner.run(command: command)
         }
-
-        // 2. URL open
         if let urlString = userInfo[UserInfoKey.open] as? String {
-            if let url = URL(string: urlString) {
-                workspace.open(url)
-            } else {
-                fputs("nihil: invalid URL: \(urlString)\n", stderr)
-            }
+            openURL(urlString)
         }
-
-        // 3. App activate
         if let bundleID = userInfo[UserInfoKey.activate] as? String {
-            if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
-                workspace.open(appURL)
-            } else {
-                fputs("nihil: app not found: \(bundleID)\n", stderr)
-            }
+            activateApp(bundleID)
+        }
+    }
+
+    private func openURL(_ urlString: String) {
+        if let url = URL(string: urlString) {
+            workspace.open(url)
+        } else {
+            fputs("nihil: invalid URL: \(urlString)\n", stderr)
+        }
+    }
+
+    private func activateApp(_ bundleID: String) {
+        if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
+            workspace.open(appURL)
+        } else {
+            fputs("nihil: app not found: \(bundleID)\n", stderr)
         }
     }
 }

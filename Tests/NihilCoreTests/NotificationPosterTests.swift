@@ -124,6 +124,13 @@ final class NotificationPosterTests: XCTestCase {
         XCTAssertEqual(userInfo["nihil.action.deploy"] as? String, "make deploy-prod")
     }
 
+    func testPost_withOneAction_storesActionTypeInUserInfo() async throws {
+        let opts = try PostOptions.parse(["--action", "label=Deploy,type=execute,value=make deploy-prod"])
+        try await poster.post(message: "msg", options: opts)
+        let userInfo = mock.addedRequests[0].content.userInfo
+        XCTAssertEqual(userInfo["nihil.action.deploy.type"] as? String, "execute")
+    }
+
     func testPost_withNoActions_doesNotRegisterCategory() async throws {
         let opts = try PostOptions.parse([])
         try await poster.post(message: "msg", options: opts)

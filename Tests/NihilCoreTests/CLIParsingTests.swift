@@ -117,7 +117,8 @@ final class CLIParsingTests: XCTestCase {
     func testParseMode_postDefault_returnsPost() {
         let mode = parseMode(["--message", "hi"])
         guard case .post(let opts) = mode else {
-            XCTFail("Expected .post, got \(String(describing: mode))"); return
+            XCTFail("Expected .post, got \(String(describing: mode))")
+            return
         }
         XCTAssertEqual(opts.message, "hi")
     }
@@ -125,7 +126,8 @@ final class CLIParsingTests: XCTestCase {
     func testParseMode_explicitPost_returnsPost() {
         let mode = parseMode(["post", "--message", "hi"])
         guard case .post(let opts) = mode else {
-            XCTFail("Expected .post, got \(String(describing: mode))"); return
+            XCTFail("Expected .post, got \(String(describing: mode))")
+            return
         }
         XCTAssertEqual(opts.message, "hi")
     }
@@ -133,7 +135,8 @@ final class CLIParsingTests: XCTestCase {
     func testParseMode_remove_returnsRemove() {
         let mode = parseMode(["remove", "ALL"])
         guard case .remove(let groupID) = mode else {
-            XCTFail("Expected .remove, got \(String(describing: mode))"); return
+            XCTFail("Expected .remove, got \(String(describing: mode))")
+            return
         }
         XCTAssertEqual(groupID, "ALL")
     }
@@ -141,7 +144,8 @@ final class CLIParsingTests: XCTestCase {
     func testParseMode_list_returnsList() {
         let mode = parseMode(["list", "g1"])
         guard case .list(let groupID) = mode else {
-            XCTFail("Expected .list, got \(String(describing: mode))"); return
+            XCTFail("Expected .list, got \(String(describing: mode))")
+            return
         }
         XCTAssertEqual(groupID, "g1")
     }

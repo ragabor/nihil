@@ -98,12 +98,17 @@ let mode: NihilMode? = parseMode()   // nil = callback re-launch
 9. UNUserNotificationCenter calls:
    NotificationDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:)
 
-10. NotificationDelegate extracts userInfo, calls CallbackExecutor.execute().
+10. NotificationDelegate extracts userInfo and actionIdentifier, calls
+    CallbackExecutor.execute(userInfo:actionIdentifier:).
 
-11. CallbackExecutor dispatches:
-    - nihil.execute  → Process("/bin/sh", "-c", command)
-    - nihil.open     → NSWorkspace.shared.open(url)
-    - nihil.activate → NSWorkspace.shared.open(appURL)
+11. CallbackExecutor routes by actionIdentifier:
+    - Dismiss (UNNotificationDismissActionIdentifier): return, no dispatch.
+    - Body click (nil / UNNotificationDefaultActionIdentifier):
+        nihil.execute  → Process("/bin/sh", "-c", command)
+        nihil.open     → NSWorkspace.shared.open(url)
+        nihil.activate → NSWorkspace.shared.open(appURL)
+    - Button click (custom identifier):
+        reads nihil.action.<id> and nihil.action.<id>.type, dispatches accordingly.
 
 12. NSApp.terminate(nil).
 ```
@@ -135,7 +140,8 @@ All keys are namespaced under `nihil.` to avoid collisions:
 | `nihil.open` | `String` | URL string to open on body click |
 | `nihil.activate` | `String` | Bundle ID to activate on body click |
 | `nihil.group` | `String` | Group ID (for `--list` / `--remove` lookup) |
-| `nihil.action.<label>` | `String` | Action-specific payload (future, #004) |
+| `nihil.action.<label>` | `String` | Action payload (URL / command / bundle ID) for button click |
+| `nihil.action.<label>.type` | `String` | Action type (`open`/`execute`/`activate`) for button-click routing |
 
 Constants are in `CallbackExecutor.UserInfoKey`.
 
@@ -150,10 +156,18 @@ notifications) to guarantee it's unique per notification type.
 Registration must happen **before** `UNUserNotificationCenter.add(_:)` is called.
 
 When an action button is clicked, `response.actionIdentifier` identifies which button
-was pressed. `NotificationDelegate` passes this to `CallbackExecutor`, which looks up
-the matching action from `userInfo["nihil.action.<actionIdentifier>"]`.
+was pressed. `NotificationDelegate` passes this to `CallbackExecutor.execute(userInfo:actionIdentifier:)`.
 
-Implementation: task #005.
+`CallbackExecutor` routes by `actionIdentifier`:
+
+- **Dismiss** (`UNNotificationDismissActionIdentifier`): no dispatch, return immediately.
+- **Body click** (`nil` or `UNNotificationDefaultActionIdentifier`): dispatch top-level
+  `nihil.execute` / `nihil.open` / `nihil.activate` keys.
+- **Button click** (any other identifier): read `nihil.action.<id>` (payload) and
+  `nihil.action.<id>.type` (type string), then dispatch the appropriate action.
+  If either key is missing, silent no-op.
+
+Implementation: task #005 (action parsing) + task #008 (routing).
 
 ---
 

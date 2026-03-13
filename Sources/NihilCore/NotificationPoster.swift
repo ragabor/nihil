@@ -83,7 +83,8 @@ public final class NotificationPoster {
         content.body = message
 
         if let sound = options.sound {
-            content.sound = sound == "default"
+            content.sound =
+                sound == "default"
                 ? .default
                 : UNNotificationSound(named: UNNotificationSoundName(sound))
         }
@@ -112,6 +113,11 @@ public final class NotificationPoster {
         }
         for action in parsedActions {
             userInfo[CallbackExecutor.UserInfoKey.actionPrefix + action.identifier] = action.value
+            userInfo[
+                CallbackExecutor.UserInfoKey.actionPrefix
+                    + action.identifier
+                    + CallbackExecutor.UserInfoKey.actionTypeSuffix
+            ] = action.type.rawValue
         }
         content.userInfo = userInfo
 

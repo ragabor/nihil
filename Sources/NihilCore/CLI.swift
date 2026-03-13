@@ -19,8 +19,9 @@ public struct PostOptions: ParsableArguments {
     @Option(help: "The notification subtitle.")
     public var subtitle: String?
 
-    @Option(name: .customLong("sound"),
-            help: "Sound name (e.g. 'Basso'), or 'default' for the system default.")
+    @Option(
+        name: .customLong("sound"),
+        help: "Sound name (e.g. 'Basso'), or 'default' for the system default.")
     public var sound: String?
 
     @Option(help: "Group ID. Replaces any previously delivered notification with the same ID.")
@@ -32,17 +33,20 @@ public struct PostOptions: ParsableArguments {
     @Option(help: "Shell command to run when the notification body is clicked.")
     public var execute: String?
 
-    @Option(name: .customLong("activate"),
-            help: "Bundle ID of the app to bring to the foreground when the notification body is clicked.")
+    @Option(
+        name: .customLong("activate"),
+        help: "Bundle ID of the app to bring to the foreground when the notification body is clicked.")
     public var activate: String?
 
-    @Option(name: .customLong("action"),
-            parsing: .unconditionalSingleValue,
-            help: #"Action button spec: "label=<text>,type=<open|execute|activate>,value=<...>". Repeatable, max 3."#)
+    @Option(
+        name: .customLong("action"),
+        parsing: .unconditionalSingleValue,
+        help: #"Action button spec: "label=<text>,type=<open|execute|activate>,value=<...>". Repeatable, max 3."#)
     public var actions: [String] = []
 
-    @Flag(name: .customLong("ignore-dnd"),
-          help: "Request Time Sensitive interruption level to show even when Focus is active.")
+    @Flag(
+        name: .customLong("ignore-dnd"),
+        help: "Request Time Sensitive interruption level to show even when Focus is active.")
     public var ignoreDnD: Bool = false
 }
 
@@ -69,8 +73,8 @@ public struct ListOptions: ParsableArguments {
 /// The resolved operating mode after parsing CLI arguments.
 public enum NihilMode {
     case post(PostOptions)
-    case remove(String)   // groupID
-    case list(String)     // groupID
+    case remove(String)  // groupID
+    case list(String)  // groupID
 }
 
 // MARK: - Parser

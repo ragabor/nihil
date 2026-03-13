@@ -6,23 +6,6 @@
 
 ## Backlog
 
-- [ ] #008 Implement `NotificationDelegate` click handling (action identifier routing)
-  - **Summary**: In `didReceive`, check `response.actionIdentifier` to distinguish body clicks
-    (`UNNotificationDefaultActionIdentifier`) from button clicks (custom identifiers). For body
-    clicks, dispatch via `CallbackExecutor.execute(userInfo:actionIdentifier:)` using the
-    `nihil.open`/`nihil.execute`/`nihil.activate` keys. For button clicks, look up the
-    per-button payload stored under `nihil.action.<identifier>` in `userInfo` and dispatch
-    the appropriate action type.
-  - **Why**: This is the re-launch half of the click callback flow — SPEC.md §Architecture
-    "Re-launch for click callbacks" and SPEC.md §Action buttons "If the user clicks a button,
-    that button's action fires instead". Depends on #007 (`CallbackExecutor`) and #005
-    (action button `userInfo` schema) being complete first.
-  - **Relevant files/concepts**: `Sources/NihilCore/NotificationDelegate.swift`
-    (`userNotificationCenter(_:didReceive:withCompletionHandler:)`),
-    `UNNotificationDefaultActionIdentifier`, `UNNotificationDismissActionIdentifier`,
-    `docs/architecture.md` §Notification lifecycle (steps 6–12),
-    `CallbackExecutor.UserInfoKey.actionPrefix`.
-
 - [ ] #009 Code signing and notarization guide
   - **Summary**: Document the steps to sign `nihil.app` with an Apple Developer ID certificate
     and submit it for notarization, so Gatekeeper allows it to run on machines where it wasn't
@@ -55,6 +38,15 @@
 
 ## Done
 
+- [x] #008 Implement `CallbackExecutor` action identifier routing ([plan](docs/plans/action-identifier-routing.md))
+  - [x] #008a Write 10 TDD-red routing tests in `CallbackTests.swift`. Confirm `make test` fails.
+  - [x] #008b Write 1 TDD-red type-storage test in `NotificationPosterTests.swift`. Confirm `make test` fails.
+  - [x] #008c Add `UserInfoKey.actionTypeSuffix` constant to `Callback.swift`.
+  - [x] #008d Update `NotificationPoster.post()` to store `.type` key. `#008b` test goes green.
+  - [x] #008e Implement action-identifier routing in `CallbackExecutor.execute()`. `#008a` tests go green.
+  - [x] #008f `make check && make lint && make test` — full suite green.
+  - [x] #008g Update `docs/architecture.md`.
+  - [x] #008h Mark #008 done in `TODOs.md`.
 - [x] #007 Implement `CallbackExecutor.execute()` (open/execute/activate dispatch) ([plan](docs/plans/callback-executor.md))
   - [x] #007a Add two error-path tests to `CallbackTests.swift` (TDD-red)
   - [x] #007b Implement `CallbackExecutor.execute()` in `Callback.swift`
