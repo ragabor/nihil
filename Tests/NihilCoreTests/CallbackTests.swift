@@ -99,4 +99,23 @@ final class CallbackTests: XCTestCase {
         XCTAssertEqual(runner.executedCommands.count, 1)
         XCTAssertEqual(workspace.lookedUpBundleIDs.count, 1)
     }
+
+    func testExecute_withInvalidOpenURL_doesNotOpen() {
+        // Control characters in the host make URL(string:) return nil.
+        let userInfo: [AnyHashable: Any] = [
+            CallbackExecutor.UserInfoKey.open: "http://\u{0001}.example.com"
+        ]
+        executor.execute(userInfo: userInfo)
+        XCTAssertTrue(workspace.openedURLs.isEmpty)
+    }
+
+    func testExecute_withActivateKey_whenAppNotFound_doesNotOpen() {
+        workspace.appURLToReturn = nil  // app not installed
+        let userInfo: [AnyHashable: Any] = [
+            CallbackExecutor.UserInfoKey.activate: "com.example.Missing"
+        ]
+        executor.execute(userInfo: userInfo)
+        XCTAssertEqual(workspace.lookedUpBundleIDs, ["com.example.Missing"])
+        XCTAssertTrue(workspace.openedURLs.isEmpty)
+    }
 }

@@ -76,6 +76,7 @@ Keep it to ≤4 targeted questions. Use `AskUserQuestion`.
 
 ### 3. Plan
 - Create `docs/plans/<feature-name>.md` **before writing any code**.
+- **Immediately after creation**, rename the file to the semantic name declared on its first line. Do not defer this — a stale random slug is never cleaned up.
 - The filename must be **semantically meaningful** — e.g. `notification-poster.md`, not a
   generated slug like `bubbly-whistling-nova.md`. Declare the intended filename in the first
   line of the plan so it can be renamed immediately if the tool created a random name.
@@ -183,3 +184,4 @@ Omit the `## Failing tests` section entirely when all tests pass.
 - **2026-03-08**: `UNUserNotificationCenter.current()` crashes with `bundleProxyForCurrentProcess is nil` when called outside an app bundle context (e.g. from a `swift test` runner). Make system wrappers lazy — compute `.current()` in a property getter, not at `init` time. Keep direct `UNUserNotificationCenter` calls out of `setUp`/`tearDown`; route them through the injectable protocol instead.
 - **2026-03-09**: Plan Mode may generate a random slug as the plan filename (e.g. `bubbly-whistling-nova.md`). Always rename plan files to a semantically meaningful name (e.g. `notification-poster.md`) immediately after creation. The intended filename should be declared inside the plan so it is easy to identify.
 - **2026-03-09**: `swift build -c release` ad-hoc signs the binary with `Identifier=<executable-name>` (e.g. `nihil`), not the bundle ID from `Info.plist`. After assembling the `.app` bundle, always re-sign with `codesign --force --deep --sign - nihil.app` so the identifier becomes `com.nihil.nihil` and the plist is sealed in. Without this, `UNUserNotificationCenter.requestAuthorization` throws `UNErrorDomain Code=1` because macOS resolves notification permissions against the code-signature identifier, not the on-disk plist.
+- **2026-03-12**: `URL(string:)` on macOS 14+ is lenient: spaces are percent-encoded to `%20` and null bytes to `%00`, so neither makes the initialiser return `nil`. When testing a "skip invalid URL" guard, use a control character in the host position (e.g. `"http://\u{0001}.example.com"`) which `URL(string:)` reliably rejects. Similarly, a no-op stub makes `XCTAssertTrue(collection.isEmpty)` pass vacuously — always pair a guard test with a positive test that asserts non-empty on valid input so the stub cannot satisfy both.

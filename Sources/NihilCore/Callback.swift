@@ -79,7 +79,27 @@ public struct CallbackExecutor {
     /// - Parameter actionIdentifier: The identifier of the button the user pressed,
     ///   or `UNNotificationDefaultActionIdentifier` if the body was clicked.
     public func execute(userInfo: [AnyHashable: Any], actionIdentifier: String? = nil) {
-        // TODO: implement — extract keys, dispatch to workspace/runner
-        // See docs/architecture.md for the userInfo key schema.
+        // 1. Shell command
+        if let command = userInfo[UserInfoKey.execute] as? String {
+            runner.run(command: command)
+        }
+
+        // 2. URL open
+        if let urlString = userInfo[UserInfoKey.open] as? String {
+            if let url = URL(string: urlString) {
+                workspace.open(url)
+            } else {
+                fputs("nihil: invalid URL: \(urlString)\n", stderr)
+            }
+        }
+
+        // 3. App activate
+        if let bundleID = userInfo[UserInfoKey.activate] as? String {
+            if let appURL = workspace.urlForApplication(withBundleIdentifier: bundleID) {
+                workspace.open(appURL)
+            } else {
+                fputs("nihil: app not found: \(bundleID)\n", stderr)
+            }
+        }
     }
 }

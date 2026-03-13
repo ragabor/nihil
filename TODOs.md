@@ -6,37 +6,6 @@
 
 ## Backlog
 
-
-
-  - **Summary**: Wire the full post-mode dispatch: switch on `NihilMode` to route `.remove` to
-    `poster.remove()`, `.list` to `poster.list()` with formatted output, and `.post` through
-    auth → `poster.post()` → exit. Handle the `--message`-from-stdin fallback (`isatty` check).
-    Produce the correct exit codes (0 on success, 1 on auth denied or other error).
-  - **Why**: `AppDelegate` is the orchestrator that makes nihil behave correctly as a CLI tool.
-    SPEC.md §CLI Interface defines the subcommand routing and SPEC.md §Authorization defines the
-    error message and exit behaviour on denial. The stub currently exits immediately without
-    doing any work.
-  - **Relevant files/concepts**: `Sources/NihilCore/AppDelegate.swift` (`handleCLIOptions`),
-    `Sources/NihilCore/NotificationPoster.swift`, `Sources/nihil/main.swift` (mode detection,
-    how `NihilMode?` is passed in), `isatty(STDIN_FILENO)` (stdin piping detection),
-    SPEC.md §CLI Interface (stdin fallback example), `NihilError.authorizationDenied`.
-
-- [ ] #007 Implement `CallbackExecutor.execute()` (open/execute/activate dispatch)
-  - **Summary**: Read `nihil.execute`, `nihil.open`, and `nihil.activate` keys from the
-    notification's `userInfo` dictionary and dispatch each: run shell commands via
-    `CommandRunnerInterface`, open URLs via `WorkspaceInterface.open()`, and activate apps
-    by looking up their bundle URL with `WorkspaceInterface.urlForApplication()` then opening
-    that URL. All three are independent and non-exclusive — a notification may carry any
-    combination.
-  - **Why**: Click callbacks are a core goal — SPEC.md §Goals "Support click callbacks (open
-    URL, run command, activate app)". The `userInfo` keys are stored during `post()` (#004)
-    and read back here when nihil is re-launched on click. Without this, clicking a notification
-    does nothing.
-  - **Relevant files/concepts**: `Sources/NihilCore/Callback.swift` (`CallbackExecutor`,
-    `UserInfoKey`, `WorkspaceInterface`, `CommandRunnerInterface`),
-    `docs/architecture.md` §userInfo key schema,
-    `Tests/NihilCoreTests/CallbackTests.swift` (mock-based tests already written, currently red).
-
 - [ ] #008 Implement `NotificationDelegate` click handling (action identifier routing)
   - **Summary**: In `didReceive`, check `response.actionIdentifier` to distinguish body clicks
     (`UNNotificationDefaultActionIdentifier`) from button clicks (custom identifiers). For body
@@ -86,6 +55,10 @@
 
 ## Done
 
+- [x] #007 Implement `CallbackExecutor.execute()` (open/execute/activate dispatch) ([plan](docs/plans/callback-executor.md))
+  - [x] #007a Add two error-path tests to `CallbackTests.swift` (TDD-red)
+  - [x] #007b Implement `CallbackExecutor.execute()` in `Callback.swift`
+  - [x] #007c `make check && make lint && make test` — all 6 `CallbackTests` green
 - [x] #006 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit) ([plan](docs/plans/app-delegate-exit-codes.md))
   - [x] #006a Extract `MockNotificationCenter` to shared file
   - [x] #006b Write `AppDelegateTests.swift` (unit tests for routing + exit codes)
