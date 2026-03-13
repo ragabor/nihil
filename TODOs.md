@@ -38,6 +38,12 @@
 
 ## Done
 
+- [x] #011 Open-source release files ([plan](docs/plans/open-source-release.md))
+  - [x] #011a Add GPLv3 LICENSE file
+  - [x] #011b Add CODE_OF_CONDUCT.md (Contributor Covenant v2.1)
+  - [x] #011c Create assets/logo.svg pixel-art logo
+  - [x] #011d Write CONTRIBUTING.md
+  - [x] #011e Write README.md
 - [x] #008 Implement `CallbackExecutor` action identifier routing ([plan](docs/plans/action-identifier-routing.md))
   - [x] #008a Write 10 TDD-red routing tests in `CallbackTests.swift`. Confirm `make test` fails.
   - [x] #008b Write 1 TDD-red type-storage test in `NotificationPosterTests.swift`. Confirm `make test` fails.

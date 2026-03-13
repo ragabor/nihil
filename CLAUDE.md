@@ -1,7 +1,7 @@
 # nihil — Agent Guide
 
 **nihil** is a macOS notification CLI built in Swift using `UNUserNotificationCenter`.
-It is intended as a clean, open-source replacement for `terminal-notifier`.
+It is a modern, agent-friendly macOS notification CLI.
 
 - Specification: [SPEC.md](SPEC.md)
 - Task tracking: [TODOs.md](TODOs.md)
