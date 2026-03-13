@@ -11,49 +11,54 @@ import UserNotifications
 public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let mode: NihilMode?
     private let notificationDelegate: NotificationDelegate
+    private let poster: NotificationPoster
+    private let exitHandler: (Int32) -> Void
 
-    public init(mode: NihilMode?) {
+    public init(
+        mode: NihilMode?,
+        poster: NotificationPoster = NotificationPoster(),
+        exitHandler: @escaping (Int32) -> Void = { exit($0) }
+    ) {
         self.mode = mode
+        self.poster = poster
+        self.exitHandler = exitHandler
         self.notificationDelegate = NotificationDelegate()
         super.init()
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        // Install the delegate before the run loop can fire any pending callbacks.
-        UNUserNotificationCenter.current().delegate = notificationDelegate
-
         Task {
             if let mode {
                 await handleMode(mode)
             } else {
-                // Callback mode: the delegate will call NSApp.terminate() after handling.
+                // Callback mode: install the delegate to receive the didReceive callback,
+                // then wait.  The delegate calls exitHandler(0) after handling the click.
                 // Guard against the delegate never firing (e.g. permission revoked).
+                UNUserNotificationCenter.current().delegate = notificationDelegate
                 try? await Task.sleep(for: .seconds(10))
-                NSApp.terminate(nil)
+                exitHandler(0)
             }
         }
     }
 
     // MARK: - CLI dispatch
 
-    /// Route the parsed mode to the appropriate subsystem, then exit.
+    /// Route the parsed mode to the appropriate subsystem, then invoke `exitHandler`.
     private func handleMode(_ mode: NihilMode) async {
-        let poster = NotificationPoster()
-
         switch mode {
         case .remove(let groupID):
             await poster.remove(groupID: groupID)
-            NSApp.terminate(nil)
+            exitHandler(0)
 
         case .list(let groupID):
             let notifications = await poster.list(groupID: groupID)
             printList(notifications)
-            NSApp.terminate(nil)
+            exitHandler(0)
 
         case .post(let opts):
             guard let message = opts.message ?? readStdin() else {
                 fputs("error: no message provided. Use --message or pipe via stdin.\n", stderr)
-                NSApp.terminate(nil)
+                exitHandler(1)
                 return
             }
             do {
@@ -64,10 +69,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
                         + "Grant access: System Settings → Notifications → nihil\n",
                     stderr
                 )
+                exitHandler(1)
+                return
             } catch {
                 fputs("error: \(error)\n", stderr)
+                exitHandler(1)
+                return
             }
-            NSApp.terminate(nil)
+            exitHandler(0)
         }
     }
 

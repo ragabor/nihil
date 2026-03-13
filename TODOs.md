@@ -7,7 +7,7 @@
 ## Backlog
 
 
-- [ ] #006 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit)
+
   - **Summary**: Wire the full post-mode dispatch: switch on `NihilMode` to route `.remove` to
     `poster.remove()`, `.list` to `poster.list()` with formatted output, and `.post` through
     auth → `poster.post()` → exit. Handle the `--message`-from-stdin fallback (`isatty` check).
@@ -86,6 +86,11 @@
 
 ## Done
 
+- [x] #006 Implement `AppDelegate.handleCLIOptions()` full flow (auth → post → exit) ([plan](docs/plans/app-delegate-exit-codes.md))
+  - [x] #006a Extract `MockNotificationCenter` to shared file
+  - [x] #006b Write `AppDelegateTests.swift` (unit tests for routing + exit codes)
+  - [x] #006c Write `CLIBehaviorTests.swift` (E2E process-spawn tests)
+  - [x] #006d Refactor `AppDelegate`: inject `poster:` + `exitHandler:`, fix exit codes
 - [x] #000 Initialize the nihil project
   - [x] #000a Initialize git repository
   - [x] #000b Write SPEC.md
