@@ -13,23 +13,29 @@ import XCTest
 final class AppDelegateTests: XCTestCase {
     // swiftlint:disable implicitly_unwrapped_optional
     var mock: MockNotificationCenter!
+    var mockSpeech: MockSpeechSynthesizer!
+    var mockVoiceLister: MockVoiceLister!
     // swiftlint:enable implicitly_unwrapped_optional
     var recordedExitCode: Int32?
 
     override func setUp() {
         super.setUp()
         mock = MockNotificationCenter()
+        mockSpeech = MockSpeechSynthesizer()
+        mockVoiceLister = MockVoiceLister()
         recordedExitCode = nil
     }
 
     // MARK: - Helpers
 
-    /// Build an AppDelegate wired to the mock center and a code-capturing exit handler.
+    /// Build an AppDelegate wired to mock dependencies and a code-capturing exit handler.
     @MainActor
     private func makeDelegate(mode: NihilMode) -> AppDelegate {
         AppDelegate(
             mode: mode,
             poster: NotificationPoster(center: mock),
+            speechSynthesizer: mockSpeech,
+            voiceLister: mockVoiceLister,
             exitHandler: { [weak self] code in self?.recordedExitCode = code }
         )
     }
@@ -37,8 +43,8 @@ final class AppDelegateTests: XCTestCase {
     /// Fire applicationDidFinishLaunching and wait up to `timeout` seconds for exitHandler.
     @MainActor
     private func launch(_ delegate: AppDelegate, timeout: TimeInterval = 2) async {
-        delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
-        // Poll until exitHandler has been called or the timeout expires.
+        delegate.applicationDidFinishLaunching(
+            Notification(name: NSApplication.didFinishLaunchingNotification))
         let deadline = Date().addingTimeInterval(timeout)
         while recordedExitCode == nil, Date() < deadline {
             try? await Task.sleep(for: .milliseconds(50))
@@ -109,5 +115,80 @@ final class AppDelegateTests: XCTestCase {
         let delegate = await makeDelegate(mode: .list("ALL"))
         await launch(delegate)
         XCTAssertEqual(recordedExitCode, 0)
+    }
+
+    // MARK: - .voices
+
+    func testVoices_exits0() async {
+        let delegate = await makeDelegate(mode: .voices)
+        await launch(delegate)
+        XCTAssertEqual(recordedExitCode, 0)
+    }
+
+    // MARK: - Speech (.post with --say)
+
+    func testPost_withSay_callsSpeakWithMessage() async throws {
+        let opts = try PostOptions.parse(["--message", "hello", "--say"])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(mockSpeech.speakCalls.count, 1)
+        XCTAssertEqual(mockSpeech.speakCalls.first?.text, "hello")
+        XCTAssertNil(mockSpeech.speakCalls.first?.voice)
+    }
+
+    func testPost_withSayText_callsSpeakWithOverrideText() async throws {
+        let opts = try PostOptions.parse([
+            "--message", "hello", "--say", "--say-text", "override",
+        ])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(mockSpeech.speakCalls.first?.text, "override")
+    }
+
+    func testPost_withSayAndVoice_passesVoice() async throws {
+        let opts = try PostOptions.parse([
+            "--message", "hello", "--say", "--voice", "Samantha",
+        ])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(mockSpeech.speakCalls.first?.voice, "Samantha")
+    }
+
+    func testPost_withoutSay_doesNotCallSpeak() async throws {
+        let opts = try PostOptions.parse(["--message", "hello"])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertTrue(mockSpeech.speakCalls.isEmpty)
+    }
+
+    func testPost_withSayButNoMessage_exits1() async throws {
+        let opts = try PostOptions.parse(["--say"])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(recordedExitCode, 1)
+    }
+
+    func testPost_speechFailure_stillExits0() async throws {
+        mockSpeech.shouldThrow = NSError(domain: "speech", code: 1)
+        let opts = try PostOptions.parse(["--message", "hello", "--say"])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(recordedExitCode, 0)
+    }
+
+    func testPost_withEmptySayText_speaksMessageBody() async throws {
+        let opts = try PostOptions.parse([
+            "--message", "hello", "--say", "--say-text", "",
+        ])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertEqual(mockSpeech.speakCalls.first?.text, "hello")
+    }
+
+    func testPost_voiceWithoutSay_doesNotCallSpeak() async throws {
+        let opts = try PostOptions.parse(["--message", "hello", "--voice", "Daniel"])
+        let delegate = await makeDelegate(mode: .post(opts))
+        await launch(delegate)
+        XCTAssertTrue(mockSpeech.speakCalls.isEmpty)
     }
 }

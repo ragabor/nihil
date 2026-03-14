@@ -33,6 +33,9 @@ nihil --message "Deploy ready" \
       --action "label=Deploy,type=execute,value=make deploy" \
       --action "label=View Logs,type=open,value=https://logs.example.com"
 
+# Speak the notification aloud
+nihil --message "Deploy complete" --title "CI" --say --voice Samantha
+
 # Pipe from stdin
 echo "Tests passed" | nihil --title "CI"
 ```
@@ -101,6 +104,7 @@ nihil --message "Task complete" --title "My Agent" --sound default
 | `post` (default) | `nihil [post] [flags...]` | Post a notification. `post` may be omitted. |
 | `remove` | `nihil remove <group-id\|ALL>` | Remove delivered notifications by group ID, or all. |
 | `list` | `nihil list <group-id\|ALL>` | List delivered notifications. Tab-separated output. |
+| `voices` | `nihil voices` | List installed speech synthesis voices. Tab-separated output. |
 
 ### Posting flags
 
@@ -116,6 +120,9 @@ nihil --message "Task complete" --title "My Agent" --sound default
 | `--activate` | string | — | Bundle ID of app to bring forward on click |
 | `--action` | string | — | Action button. Repeatable, up to 3. Format: `label=<text>,type=<open\|execute\|activate>,value=<...>` |
 | `--ignore-dnd` | flag | false | Request Time Sensitive interruption level |
+| `--say` | flag | false | Speak the notification text aloud via speech synthesis |
+| `--say-text` | string | — | Override text to speak (requires `--say`). If omitted, speaks the message body. |
+| `--voice` | string | — | Voice name for speech (e.g. `Samantha`). Requires `--say`. Use `nihil voices` to list options. |
 
 ### Exit codes
 

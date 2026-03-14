@@ -149,4 +149,48 @@ final class CLIParsingTests: XCTestCase {
         }
         XCTAssertEqual(groupID, "g1")
     }
+
+    // MARK: - Speech options defaults
+
+    func testDefaultSay_isFalse() throws {
+        let opts = try PostOptions.parse([])
+        XCTAssertFalse(opts.say)
+    }
+
+    func testDefaultSayText_isNil() throws {
+        let opts = try PostOptions.parse([])
+        XCTAssertNil(opts.sayText)
+    }
+
+    func testDefaultVoice_isNil() throws {
+        let opts = try PostOptions.parse([])
+        XCTAssertNil(opts.voice)
+    }
+
+    // MARK: - Speech options parsing
+
+    func testSay_isParsed() throws {
+        let opts = try PostOptions.parse(["--message", "x", "--say"])
+        XCTAssertTrue(opts.say)
+    }
+
+    func testSayText_isParsed() throws {
+        let opts = try PostOptions.parse(["--message", "x", "--say", "--say-text", "override"])
+        XCTAssertEqual(opts.sayText, "override")
+    }
+
+    func testVoice_isParsed() throws {
+        let opts = try PostOptions.parse(["--message", "x", "--say", "--voice", "Samantha"])
+        XCTAssertEqual(opts.voice, "Samantha")
+    }
+
+    // MARK: - voices subcommand
+
+    func testParseMode_voices_returnsVoices() {
+        let mode = parseMode(["voices"])
+        guard case .voices = mode else {
+            XCTFail("Expected .voices, got \(String(describing: mode))")
+            return
+        }
+    }
 }

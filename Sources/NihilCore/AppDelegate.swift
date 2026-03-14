@@ -12,15 +12,21 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private let mode: NihilMode?
     private let notificationDelegate: NotificationDelegate
     private let poster: NotificationPoster
+    private let speechSynthesizer: SpeechSynthesizerInterface
+    private let voiceLister: VoiceListerInterface
     private let exitHandler: (Int32) -> Void
 
     public init(
         mode: NihilMode?,
         poster: NotificationPoster = NotificationPoster(),
+        speechSynthesizer: SpeechSynthesizerInterface? = nil,
+        voiceLister: VoiceListerInterface? = nil,
         exitHandler: @escaping (Int32) -> Void = { exit($0) }
     ) {
         self.mode = mode
         self.poster = poster
+        self.speechSynthesizer = speechSynthesizer ?? SystemSpeechSynthesizer()
+        self.voiceLister = voiceLister ?? SystemVoiceLister()
         self.exitHandler = exitHandler
         self.notificationDelegate = NotificationDelegate()
         super.init()
@@ -55,14 +61,30 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             printList(notifications)
             exitHandler(0)
 
+        case .voices:
+            printVoices()
+            exitHandler(0)
+
         case .post(let opts):
             guard let message = opts.message ?? readStdin() else {
-                fputs("error: no message provided. Use --message or pipe via stdin.\n", stderr)
+                if opts.say {
+                    fputs("error: --say requires a message. Use --message or pipe via stdin.\n", stderr)
+                } else {
+                    fputs("error: no message provided. Use --message or pipe via stdin.\n", stderr)
+                }
                 exitHandler(1)
                 return
             }
             do {
-                try await poster.post(message: message, options: opts)
+                if opts.say {
+                    let speechText = opts.sayText.flatMap({ $0.isEmpty ? nil : $0 }) ?? message
+                    async let postResult: Void = poster.post(message: message, options: opts)
+                    async let speechResult: Void = speakSafely(text: speechText, voice: opts.voice)
+                    try await postResult
+                    await speechResult
+                } else {
+                    try await poster.post(message: message, options: opts)
+                }
             } catch NihilError.authorizationDenied {
                 fputs(
                     "error: notification permission denied.\n"
@@ -88,6 +110,24 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let raw = String(data: data, encoding: .utf8) ?? ""
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
+    }
+
+    /// Speak text aloud, catching errors so speech failure never blocks the notification.
+    @Sendable
+    private nonisolated func speakSafely(text: String, voice: String?) async {
+        do {
+            try await speechSynthesizer.speak(text: text, voice: voice)
+        } catch {
+            fputs("warning: speech failed: \(error)\n", stderr)
+        }
+    }
+
+    private func printVoices() {
+        let voices = voiceLister.availableVoices()
+        print("Name\tLanguage\tQuality\tIdentifier")
+        for voice in voices {
+            print("\(voice.name)\t\(voice.language)\t\(voice.quality)\t\(voice.identifier)")
+        }
     }
 
     private func printList(_ notifications: [UNNotification]) {

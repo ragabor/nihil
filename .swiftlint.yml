@@ -3,6 +3,8 @@ disabled_rules:
   - todo
   # Trailing comma in single-line collections is a style preference.
   - trailing_comma
+  # swift-format owns brace placement; its Allman style for wrapped declarations conflicts.
+  - opening_brace
 
 opt_in_rules:
   - empty_count

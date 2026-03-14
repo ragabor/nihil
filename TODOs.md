@@ -7,6 +7,7 @@
 ## Backlog
 
 - [ ] #009 Code signing and notarization guide
+
   - **Summary**: Document the steps to sign `nihil.app` with an Apple Developer ID certificate
     and submit it for notarization, so Gatekeeper allows it to run on machines where it wasn't
     built. Include the Makefile targets or scripts needed (`codesign`, `xcrun notarytool`).
@@ -33,11 +34,19 @@
     `docs/` (create `docs/distribution.md`), Homebrew Cask cookbook
     (`https://docs.brew.sh/Cask-Cookbook`), #009 (notarization is a prerequisite for cask
     distribution).
+    
 
 ---
 
 ## Done
 
+- [x] #012 Add `--say` for spoken announcements via `AVSpeechSynthesizer` ([plan](docs/plans/say-speech.md))
+  - [x] #012a CLI parsing: `--say`, `--say-text`, `--voice`, `voices` subcommand
+  - [x] #012b Speech protocol + mocks
+  - [x] #012c Wire speech into AppDelegate
+  - [x] #012d Edge cases (empty say-text, voice without say, speech failure exits 0)
+  - [x] #012e System implementations (SystemSpeechSynthesizer, SystemVoiceLister)
+  - [x] #012f Docs + finalize
 - [x] #011 Open-source release files ([plan](docs/plans/open-source-release.md))
   - [x] #011a Add GPLv3 LICENSE file
   - [x] #011b Add CODE_OF_CONDUCT.md (Contributor Covenant v2.1)

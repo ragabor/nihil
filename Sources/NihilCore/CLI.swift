@@ -48,6 +48,19 @@ public struct PostOptions: ParsableArguments {
         name: .customLong("ignore-dnd"),
         help: "Request Time Sensitive interruption level to show even when Focus is active.")
     public var ignoreDnD: Bool = false
+
+    @Flag(
+        name: .customLong("say"),
+        help: "Speak the notification text aloud via speech synthesis.")
+    public var say: Bool = false
+
+    @Option(
+        name: .customLong("say-text"),
+        help: "Override text to speak (requires --say). If omitted, speaks the message body.")
+    public var sayText: String?
+
+    @Option(help: "Voice name for speech (e.g. 'Samantha'). Requires --say.")
+    public var voice: String?
 }
 
 // MARK: - Management modes
@@ -75,6 +88,7 @@ public enum NihilMode {
     case post(PostOptions)
     case remove(String)  // groupID
     case list(String)  // groupID
+    case voices
 }
 
 // MARK: - Parser
@@ -107,6 +121,8 @@ public func parseMode(
         } catch {
             ListOptions.exit(withError: error)
         }
+    case "voices":
+        return .voices
     default:
         let postArgs = args.first == "post" ? Array(args.dropFirst()) : args
         do {

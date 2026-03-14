@@ -171,6 +171,33 @@ Implementation: task #005 (action parsing) + task #008 (routing).
 
 ---
 
+## Speech synthesis
+
+nihil can speak notification text aloud via `AVSpeechSynthesizer` when `--say` is passed.
+
+**Protocol seam**: `SpeechSynthesizerInterface` and `VoiceListerInterface` abstract the
+AVFoundation dependency. `SystemSpeechSynthesizer` and `SystemVoiceLister` are the production
+implementations; `MockSpeechSynthesizer` and `MockVoiceLister` are used in unit tests. This
+follows the same pattern as `NotificationCenterInterface` / `WorkspaceInterface`.
+
+**Concurrency model**: When `--say` is active, `handleMode(.post)` runs `poster.post()` and
+`speechSynthesizer.speak()` concurrently via `async let`. The process exits only after both
+complete. Speech errors are caught independently and logged to stderr — they never change the
+exit code (notification success takes priority).
+
+**Timeout**: `SystemSpeechSynthesizer.speak()` races the actual speech against a 15-second
+`Task.sleep`. If speech hasn't finished by then, it's cancelled and a warning is logged. This
+prevents hanging in no-audio environments (e.g. CI servers).
+
+**Voice lookup**: `--voice <name>` matches case-insensitively against
+`AVSpeechSynthesisVoice.speechVoices()`. If the requested voice isn't installed, a warning is
+logged to stderr and the system default voice is used.
+
+**`voices` subcommand**: `nihil voices` lists installed voices as a tab-separated table
+(Name, Language, Quality, Identifier) by calling `voiceLister.availableVoices()`.
+
+---
+
 ## Concurrency notes
 
 - `AppDelegate` is `@MainActor`. All `handleCLIOptions` work runs in a `Task {}` on the main actor.
